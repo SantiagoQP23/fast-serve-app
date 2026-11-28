@@ -8,6 +8,7 @@ import {
 import { ThemedText } from "@/presentation/theme/components/themed-text";
 import { ThemedView } from "@/presentation/theme/components/themed-view";
 import tw from "@/presentation/theme/lib/tailwind";
+import { ActionGrid, type ActionGridItem } from "@intenli/ui";
 import { typography } from "@/constants/theme";
 import { useTranslation } from "@/core/i18n/hooks/useTranslation";
 import Button from "@/presentation/theme/components/button";
@@ -342,15 +343,22 @@ export function VariantStockMovements({
 export function VariantStockCards({
   section,
   showMovements = true,
+  actions = [],
 }: {
   section: VariantStockSection;
   /** Off where the screen puts VariantStockMovements further down. */
   showMovements?: boolean;
+  /** Stock actions (restock, set up…), right under the stock card. */
+  actions?: ActionGridItem[];
 }) {
   const { t } = useTranslation("inventory");
   const { option, mode, ownItem, itemQuery, canManage, sharedWith, usedIn } =
     section;
   if (!option) return null;
+
+  const actionGrid = actions.length > 0 && (
+    <ActionGrid columns={3} items={actions} style={tw`mt-3`} />
+  );
 
   if (mode === "none")
     return (
@@ -361,6 +369,7 @@ export function VariantStockCards({
             {t("variant.inventory.description")}
           </ThemedText>
         </DetailCard>
+        {actionGrid}
       </ThemedView>
     );
 
@@ -482,6 +491,7 @@ export function VariantStockCards({
             : undefined
         }
       />
+      {actionGrid}
 
       {usedIn.length > 0 && (
         <ThemedView style={tw`gap-3 mt-4`}>

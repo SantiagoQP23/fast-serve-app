@@ -30,6 +30,8 @@ import ActionsBottomSheet, {
   type ActionsBottomSheetItem,
 } from "@/presentation/theme/components/actions-bottom-sheet";
 import DetailHeader from "@/presentation/theme/components/detail-header";
+import IconButton from "@/presentation/theme/components/icon-button";
+import type { ActionGridItem } from "@intenli/ui";
 import {
   DetailCard,
   DetailSectionTitle,
@@ -326,9 +328,9 @@ export default function MenuProductDetailView({
   const singleOwn = !!singleOption && stock.mode === "own" && !!stock.ownItem;
   const singleSetUp =
     !!singleOption && stock.mode === "none" && stock.canManage;
-  // Stock buttons take the row when there are any; Edit moves into ⋯
-  const showEditPill = canManage && !singleOwn && !singleSetUp;
-  const stockPillVariant = product.isActive ? "primary" : "surface";
+  const stockPillVariant: ActionGridItem["variant"] = product.isActive
+    ? "primary"
+    : "outline";
 
   // No variants yet but its stock is set up: the stock cards fill the
   // screen, so adding variants moves into ⋯ instead of its own section
@@ -336,18 +338,6 @@ export default function MenuProductDetailView({
 
   const productActions: ActionsBottomSheetItem[] = canManage
     ? [
-        ...(!showEditPill
-          ? [
-              {
-                icon: "square-pen" as const,
-                label: t("edit"),
-                onPress: () => {
-                  moreSheetRef.current?.dismiss();
-                  handleEditProduct();
-                },
-              },
-            ]
-          : []),
         ...(addVariantInSheet
           ? [
               {
@@ -408,12 +398,34 @@ export default function MenuProductDetailView({
   const hasMoreActions =
     canManage ||
     (!!singleOption && (stock.canManage || stock.ownActions.length > 0));
-  const hasPills =
-    (canManage && !product.isActive) ||
-    singleOwn ||
-    singleSetUp ||
-    showEditPill ||
-    hasMoreActions;
+  // Edit and ⋯ sit at the top right, stock actions in the stock section
+  const hasPills = canManage && !product.isActive;
+  const stockActions: ActionGridItem[] = singleOwn
+    ? [
+        // Stock movements are open to every role
+        {
+          icon: "plus",
+          label: t("inventory:restock"),
+          variant: stockPillVariant,
+          onPress: () => stock.openAdjust("restock"),
+        },
+        {
+          icon: "minus",
+          label: t("inventory:decrease"),
+          variant: "outline",
+          onPress: () => stock.openAdjust("decrease"),
+        },
+      ]
+    : singleSetUp
+      ? [
+          {
+            icon: "package",
+            label: t("inventory:variant.manageStock"),
+            variant: stockPillVariant,
+            onPress: stock.openModeSheet,
+          },
+        ]
+      : [];
 
   // A single variant's stock level sits in its stock cards
   const status = !product.isActive && (
@@ -440,57 +452,6 @@ export default function MenuProductDetailView({
               onPress={handleToggleProductActive}
             />
           )}
-          {singleOwn && (
-            // Stock movements are open to every role
-            <>
-              <Button
-                label={t("inventory:restock")}
-                leftIcon="plus"
-                variant={stockPillVariant}
-                shape="rounded"
-                size="small"
-                onPress={() => stock.openAdjust("restock")}
-              />
-              <Button
-                label={t("inventory:decrease")}
-                leftIcon="minus"
-                variant="surface"
-                shape="rounded"
-                size="small"
-                onPress={() => stock.openAdjust("decrease")}
-              />
-            </>
-          )}
-          {singleSetUp && (
-            <Button
-              label={t("inventory:variant.manageStock")}
-              leftIcon="package"
-              variant={stockPillVariant}
-              shape="rounded"
-              size="small"
-              onPress={stock.openModeSheet}
-            />
-          )}
-          {showEditPill && (
-            <Button
-              label={t("edit")}
-              leftIcon="square-pen"
-              variant="surface"
-              shape="rounded"
-              size="small"
-              onPress={handleEditProduct}
-            />
-          )}
-          {hasMoreActions && (
-            <Button
-              leftIcon="ellipsis"
-              variant="surface"
-              shape="rounded"
-              size="small"
-              accessibilityLabel={t("products.options")}
-              onPress={() => moreSheetRef.current?.present()}
-            />
-          )}
         </ThemedView>
       )}
     </DetailHeader>
@@ -498,51 +459,44 @@ export default function MenuProductDetailView({
 
   const details = (
     <>
-      <ThemedView style={tw`gap-3 mt-4`}>
-        <DetailSectionTitle title={t("products.properties")} />
-        {/* Chips that open their pickers, as before the cards */}
-        <DetailCard style={tw`py-4`}>
-          <ThemedView style={tw`flex-row items-center gap-2 flex-wrap`}>
-            <Chip
-              variant="filter"
-              label={product.category?.name ?? t("products.fields.category")}
-              icon="layout-grid"
-              onPress={
-                canManage
-                  ? () => categoryPickerRef.current?.present()
-                  : undefined
-              }
-            />
-            <Chip
-              variant="filter"
-              label={
-                product.productionArea?.name ??
-                t("products.placeholders.productionArea")
-              }
-              icon="wrench"
-              onPress={
-                canManage
-                  ? () => productionAreaPickerRef.current?.present()
-                  : undefined
-              }
-            />
-            {/* A single variant's own name, when it has a real one */}
-            {singleOption && !isDefaultOptionName(singleOption.name) && (
-              <Chip
-                variant="filter"
-                label={t("products.variants.singleName", {
-                  name: singleOption.name,
-                })}
-                icon="sliders-horizontal"
-                onPress={
-                  canManage
-                    ? () => editOptionSheetRef.current?.present(singleOption)
-                    : undefined
-                }
-              />
-            )}
-          </ThemedView>
-        </DetailCard>
+      {/* Right under the header: chips that open their pickers */}
+      <ThemedView style={tw`flex-row items-center gap-2 flex-wrap`}>
+        <Chip
+          variant="filter"
+          label={product.category?.name ?? t("products.fields.category")}
+          icon="layout-grid"
+          onPress={
+            canManage ? () => categoryPickerRef.current?.present() : undefined
+          }
+        />
+        <Chip
+          variant="filter"
+          label={
+            product.productionArea?.name ??
+            t("products.placeholders.productionArea")
+          }
+          icon="wrench"
+          onPress={
+            canManage
+              ? () => productionAreaPickerRef.current?.present()
+              : undefined
+          }
+        />
+        {/* A single variant's own name, when it has a real one */}
+        {singleOption && !isDefaultOptionName(singleOption.name) && (
+          <Chip
+            variant="filter"
+            label={t("products.variants.singleName", {
+              name: singleOption.name,
+            })}
+            icon="sliders-horizontal"
+            onPress={
+              canManage
+                ? () => editOptionSheetRef.current?.present(singleOption)
+                : undefined
+            }
+          />
+        )}
       </ThemedView>
 
       {!!product.description && (
@@ -682,6 +636,23 @@ export default function MenuProductDetailView({
           >
             <Icon name={backIcon} color={tw.color("on-surface")} size={24} />
           </Pressable>
+          <ThemedView style={tw`flex-1 bg-transparent`} />
+          {canManage && (
+            <IconButton
+              icon="square-pen"
+              variant="text"
+              accessibilityLabel={t("edit")}
+              onPress={handleEditProduct}
+            />
+          )}
+          {hasMoreActions && (
+            <IconButton
+              icon="ellipsis-vertical"
+              variant="text"
+              accessibilityLabel={t("products.options")}
+              onPress={() => moreSheetRef.current?.present()}
+            />
+          )}
         </ThemedView>
 
         <ScrollView
@@ -702,11 +673,16 @@ export default function MenuProductDetailView({
           {details}
           {/* A single variant's stock, right under what the product is */}
           {singleOption && (
-            <VariantStockCards section={stock} showMovements={false} />
+            <VariantStockCards
+              section={stock}
+              showMovements={false}
+              actions={stockActions}
+            />
           )}
           {variants}
-          {/* Every variant's recipe on one screen, once one uses it */}
-          {usesRecipe && (
+          {/* Every variant's recipe on one screen, once one uses it. A single
+              variant already lists its recipe in its stock cards. */}
+          {usesRecipe && !singleOption && (
             <ThemedView style={tw`mt-4`}>
               <ProductRecipeRow product={product} />
             </ThemedView>

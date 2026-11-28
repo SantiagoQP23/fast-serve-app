@@ -8,7 +8,8 @@ import { useTranslation } from "@/core/i18n/hooks/useTranslation";
 import { formatCurrency } from "@/core/i18n/utils";
 import { ScreenLayout } from "@/presentation/theme/layout/screen-layout";
 import Icon from "@/presentation/theme/components/icon";
-import Button from "@/presentation/theme/components/button";
+import IconButton from "@/presentation/theme/components/icon-button";
+import type { ActionGridItem } from "@intenli/ui";
 import DetailHeader from "@/presentation/theme/components/detail-header";
 import Label from "@/presentation/theme/components/label";
 import DialogModal from "@/presentation/theme/components/dialog-modal";
@@ -94,14 +95,6 @@ export default function VariantDetailView({
     canManageVariant && product && option
       ? [
           {
-            icon: "square-pen",
-            label: t("menuManagement:edit"),
-            onPress: () => {
-              sectionSheets.optionsSheetRef.current?.dismiss();
-              editSheetRef.current?.present(option);
-            },
-          },
-          {
             icon: "copy",
             label: t("menuManagement:products.variants.duplicate.action"),
             onPress: () => {
@@ -144,6 +137,31 @@ export default function VariantDetailView({
   const hasOptions = section.canManage || variantActions.length > 0;
   const canAdjust = section.mode === "own" && !!section.ownItem;
   const canSetUp = section.mode === "none" && section.canManage;
+  const stockActions: ActionGridItem[] = canAdjust
+    ? [
+        // Stock movements are open to every role
+        {
+          icon: "plus",
+          label: t("restock"),
+          onPress: () => section.openAdjust("restock"),
+        },
+        {
+          icon: "minus",
+          label: t("decrease"),
+          variant: "outline",
+          onPress: () => section.openAdjust("decrease"),
+        },
+      ]
+    : canSetUp
+      ? [
+          // Not tracked: setting it up is the main action
+          {
+            icon: "package",
+            label: t("variant.manageStock"),
+            onPress: section.openModeSheet,
+          },
+        ]
+      : [];
 
   const handleConfirmDelete = async () => {
     if (!product || !option) return;
@@ -178,6 +196,26 @@ export default function VariantDetailView({
         <InventoryScreenHeader
           onBack={close}
           backIcon={embedded ? "x" : "arrow-left"}
+          right={
+            <ThemedView style={tw`flex-row items-center bg-transparent`}>
+              {canManageVariant && (
+                <IconButton
+                  icon="square-pen"
+                  variant="text"
+                  accessibilityLabel={t("menuManagement:edit")}
+                  onPress={() => editSheetRef.current?.present(option)}
+                />
+              )}
+              {hasOptions && (
+                <IconButton
+                  icon="ellipsis-vertical"
+                  variant="text"
+                  accessibilityLabel={t("options")}
+                  onPress={section.openOptions}
+                />
+              )}
+            </ThemedView>
+          }
         />
       </ThemedView>
 
@@ -204,54 +242,9 @@ export default function VariantDetailView({
               <Label text={t("status.inactive")} size="small" />
             )
           }
-        >
-          {(canAdjust || canSetUp || hasOptions) && (
-            <ThemedView style={tw`flex-row flex-wrap gap-3`}>
-              {/* Stock movements are open to every role */}
-              {canAdjust && (
-                <>
-                  <Button
-                    label={t("restock")}
-                    leftIcon="plus"
-                    shape="rounded"
-                    size="small"
-                    onPress={() => section.openAdjust("restock")}
-                  />
-                  <Button
-                    label={t("decrease")}
-                    leftIcon="minus"
-                    variant="surface"
-                    shape="rounded"
-                    size="small"
-                    onPress={() => section.openAdjust("decrease")}
-                  />
-                </>
-              )}
-              {canSetUp && (
-                // Not tracked: setting it up is the main action
-                <Button
-                  label={t("variant.manageStock")}
-                  leftIcon="package"
-                  shape="rounded"
-                  size="small"
-                  onPress={section.openModeSheet}
-                />
-              )}
-              {hasOptions && (
-                <Button
-                  leftIcon="ellipsis"
-                  variant="surface"
-                  shape="rounded"
-                  size="small"
-                  accessibilityLabel={t("options")}
-                  onPress={section.openOptions}
-                />
-              )}
-            </ThemedView>
-          )}
-        </DetailHeader>
+        />
 
-        <VariantStockCards section={section} />
+        <VariantStockCards section={section} actions={stockActions} />
       </ScrollView>
 
       <VariantStockOverlays
