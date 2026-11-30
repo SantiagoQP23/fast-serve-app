@@ -24,7 +24,13 @@ import tw from "@/presentation/theme/lib/tailwind";
 export const signedCurrency = (value: number) =>
   `${value < 0 ? "−" : "+"}${formatCurrency(Math.abs(value))}`;
 
-function Header({ title, subtitle }: { title: string; subtitle?: string }) {
+export function Header({
+  title,
+  subtitle,
+}: {
+  title: string;
+  subtitle?: string;
+}) {
   return (
     <ThemedView
       style={tw`flex-row items-baseline gap-2 flex-wrap bg-transparent`}
@@ -45,7 +51,7 @@ function Header({ title, subtitle }: { title: string; subtitle?: string }) {
 }
 
 /** One option of a group: radio when the group takes one, checkbox otherwise. */
-function ModifierOptionRow({
+export function ModifierOptionRow({
   option,
   single,
   selected,
@@ -119,6 +125,10 @@ export default function CustomizationPicker({
   selection,
   onChange,
   blocksWithoutStock,
+  excludeGroupIds,
+  onlyGroupIds,
+  hideIngredients = false,
+  sharedNote,
 }: {
   product: Product;
   /** The line's variant: its own group rules apply. */
@@ -129,19 +139,38 @@ export default function CustomizationPicker({
   ) => void;
   /** Sold-out options can't be picked when the restaurant blocks overselling. */
   blocksWithoutStock: boolean;
+  /** Groups shown elsewhere (split per unit, plans/opciones-por-unidad.md). */
+  excludeGroupIds?: Set<string>;
+  /** Only these groups (one unit's picks in the unit sheet). */
+  onlyGroupIds?: Set<string>;
+  hideIngredients?: boolean;
+  /** Added to each header, e.g. "Para las 4 unidades". */
+  sharedNote?: string;
 }) {
   const { t } = useTranslation("menu");
-  const groups = getActiveGroups(product, variantId);
-  const ingredients = getRemovableIngredients(product, variantId);
+  const groups = getActiveGroups(product, variantId).filter(
+    (group) =>
+      !excludeGroupIds?.has(group.group.id) &&
+      (!onlyGroupIds || onlyGroupIds.has(group.group.id)),
+  );
+  const ingredients = hideIngredients
+    ? []
+    : getRemovableIngredients(product, variantId);
+  const withNote = (subtitle: string) =>
+    sharedNote ? `${subtitle} · ${sharedNote}` : subtitle;
 
   const groupSubtitle = (group: ActiveGroup) => {
-    if (group.min > 0)
-      return group.max !== null && group.max !== group.min
+    if (group.min > 0) {
+      // No maximum: "at least", never "elige 1" (that read as exactly one).
+      if (group.max === null)
+        return t("menu:customization.requiredAtLeast", { count: group.min });
+      return group.max !== group.min
         ? t("menu:customization.requiredRange", {
             min: group.min,
             max: group.max,
           })
         : t("menu:customization.required", { count: group.min });
+    }
     return group.max !== null
       ? t("menu:customization.optionalUpTo", { count: group.max })
       : t("menu:customization.optional");
@@ -153,7 +182,7 @@ export default function CustomizationPicker({
         <ThemedView style={tw`gap-3 bg-transparent`}>
           <Header
             title={t("menu:customization.includes")}
-            subtitle={t("menu:customization.tapToRemove")}
+            subtitle={withNote(t("menu:customization.tapToRemove"))}
           />
           <ThemedView style={tw`flex-row flex-wrap gap-2 bg-transparent`}>
             {ingredients.map((ingredient) => {
@@ -193,7 +222,7 @@ export default function CustomizationPicker({
           <ThemedView key={group.linkId} style={tw`gap-1 bg-transparent`}>
             <Header
               title={groupLabel(group.group)}
-              subtitle={groupSubtitle(group)}
+              subtitle={withNote(groupSubtitle(group))}
             />
             <ThemedView
               accessibilityRole={single ? "radiogroup" : undefined}
