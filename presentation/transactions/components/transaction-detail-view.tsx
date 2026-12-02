@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useLayoutEffect } from "react";
 import {
   ScrollView,
   Image,
@@ -9,7 +9,7 @@ import {
   RefreshControl,
   Modal,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useNavigation, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { toast } from "sonner-native";
 import { ThemedText } from "@/presentation/theme/components/themed-text";
@@ -143,6 +143,7 @@ export default function TransactionDetailView({
   const { t } = useTranslation(["common", "bills", "errors"]);
   const Container = embedded ? ThemedView : ScreenLayout;
   const router = useRouter();
+  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
 
   const { user } = useAuthStore();
@@ -415,6 +416,41 @@ export default function TransactionDetailView({
     rejectSheetRef.current?.present();
   };
 
+  // One floating main action: approving when the user reviews transfers,
+  // otherwise uploading the proof the transfer is still missing.
+  const mainAction: "approve" | "upload" | null = canApproveTransaction
+    ? "approve"
+    : canUploadProof && !selectedImage
+      ? "upload"
+      : null;
+
+  // With no proof yet, the upload button sits in the proof card.
+  const canUploadAnother =
+    canUploadProof && !!proofs[0] && !selectedImage && mainAction !== "upload";
+  const hasMoreActions =
+    canRejectTransaction ||
+    canUploadAnother ||
+    !!transaction?.bill ||
+    canCancelMovement;
+
+  // ⋯ sits at the top right: in the stack header, or the pane header when
+  // embedded.
+  useLayoutEffect(() => {
+    if (embedded) return;
+    navigation.setOptions({
+      headerRight: hasMoreActions
+        ? () => (
+            <IconButton
+              icon="ellipsis-vertical"
+              variant="text"
+              accessibilityLabel={t("common:actions.more")}
+              onPress={() => moreSheetRef.current?.present()}
+            />
+          )
+        : undefined,
+    });
+  }, [embedded, navigation, hasMoreActions, t]);
+
   if (!transaction) {
     return (
       <Container style={tw`flex-1 bg-background`}>
@@ -498,23 +534,6 @@ export default function TransactionDetailView({
     if (bill) router.push(`/(bills)/${bill.id}`);
   };
 
-  // One main pill: approving when the user reviews transfers, otherwise
-  // uploading the proof the transfer is still missing.
-  const mainAction: "approve" | "upload" | null = canApproveTransaction
-    ? "approve"
-    : canUploadProof && !selectedImage
-      ? "upload"
-      : null;
-
-  // With no proof yet, the upload button sits in the proof card.
-  const canUploadAnother =
-    canUploadProof &&
-    !!latestProof &&
-    !selectedImage &&
-    mainAction !== "upload";
-  const hasMoreActions =
-    canRejectTransaction || canUploadAnother || !!bill || canCancelMovement;
-
   const moreItems: ActionsBottomSheetItem[] = [
     ...(canRejectTransaction
       ? [
@@ -565,18 +584,29 @@ export default function TransactionDetailView({
     <Container style={tw`flex-1 bg-background`}>
       {/* Pane header: stands in for the stack header when embedded */}
       {embedded && (
-        <ThemedView style={tw`flex-row items-center px-4 pt-2`}>
+        <ThemedView style={tw`flex-row items-center justify-between px-4 pt-2`}>
           <IconButton
             icon="x"
             accessibilityLabel={t("common:actions.close")}
             onPress={onClose}
             size={24}
           />
+          {hasMoreActions && (
+            <IconButton
+              icon="ellipsis-vertical"
+              variant="text"
+              accessibilityLabel={t("common:actions.more")}
+              onPress={() => moreSheetRef.current?.present()}
+            />
+          )}
         </ThemedView>
       )}
       <ScrollView
         style={tw`flex-1`}
-        contentContainerStyle={tw`px-4 pt-2 pb-8 gap-4`}
+        contentContainerStyle={tw.style(
+          "px-4 pt-2 gap-4",
+          mainAction ? "pb-28" : "pb-8",
+        )}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -610,50 +640,7 @@ export default function TransactionDetailView({
                   : transaction.paymentMethod.name
             }, ${statusText}`,
           }}
-        >
-          {(mainAction || canChangeAccount || hasMoreActions) && (
-            <ThemedView style={tw`flex-row flex-wrap gap-3`}>
-              {mainAction === "approve" && (
-                <Button
-                  label={t("common:actions.approve")}
-                  leftIcon="check"
-                  shape="rounded"
-                  size="small"
-                  onPress={openApproveModal}
-                />
-              )}
-              {mainAction === "upload" && (
-                <Button
-                  label={t("bills:proofUpload.uploadProof")}
-                  leftIcon="upload"
-                  shape="rounded"
-                  size="small"
-                  onPress={() => uploadSourceSheetRef.current?.present()}
-                />
-              )}
-              {canChangeAccount && (
-                <Button
-                  label={t("common:transactions.changeAccount")}
-                  leftIcon="landmark"
-                  variant="surface"
-                  shape="rounded"
-                  size="small"
-                  onPress={() => accountBottomSheetRef.current?.present()}
-                />
-              )}
-              {hasMoreActions && (
-                <Button
-                  leftIcon="ellipsis"
-                  variant="surface"
-                  shape="rounded"
-                  size="small"
-                  accessibilityLabel={t("common:actions.more")}
-                  onPress={() => moreSheetRef.current?.present()}
-                />
-              )}
-            </ThemedView>
-          )}
-        </DetailHeader>
+        />
 
         {/* Info */}
         <DetailCard style={tw`py-2`}>
@@ -669,22 +656,45 @@ export default function TransactionDetailView({
             label={t("common:transactions.paymentMethod")}
             value={transaction.paymentMethod.name}
           />
-          <DetailCardRow
-            label={t("common:transactions.destinationAccount")}
-            value={accountLabel ?? "—"}
-            trailing={
-              canManage && accountLockReason ? (
-                <IconButton
-                  icon="info"
-                  size={20}
-                  onPress={() => accountLockedSheetRef.current?.present()}
-                  accessibilityLabel={t(
-                    "common:transactions.accountLocked.infoLabel",
-                  )}
-                />
-              ) : undefined
-            }
-          />
+          {canChangeAccount ? (
+            <Pressable
+              onPress={() => accountBottomSheetRef.current?.present()}
+              accessibilityRole="button"
+              accessibilityLabel={`${t("common:transactions.changeAccount")}, ${
+                accountLabel ?? "—"
+              }`}
+              style={({ pressed }) => tw.style(pressed && "opacity-60")}
+            >
+              <DetailCardRow
+                label={t("common:transactions.destinationAccount")}
+                value={accountLabel ?? "—"}
+                trailing={
+                  <Icon
+                    name="chevrons-up-down"
+                    size={18}
+                    color={tw.color("gray-500")}
+                  />
+                }
+              />
+            </Pressable>
+          ) : (
+            <DetailCardRow
+              label={t("common:transactions.destinationAccount")}
+              value={accountLabel ?? "—"}
+              trailing={
+                canManage && accountLockReason ? (
+                  <IconButton
+                    icon="info"
+                    size={20}
+                    onPress={() => accountLockedSheetRef.current?.present()}
+                    accessibilityLabel={t(
+                      "common:transactions.accountLocked.infoLabel",
+                    )}
+                  />
+                ) : undefined
+              }
+            />
+          )}
           {metadata?.type === "TRANSFER" && !!metadata.bankReference && (
             <DetailCardRow
               label={t("bills:proofUpload.bankReference")}
@@ -945,6 +955,34 @@ export default function TransactionDetailView({
           </ThemedView>
         )}
       </ScrollView>
+
+      {mainAction && (
+        <View
+          pointerEvents="box-none"
+          style={[
+            tw`absolute left-0 right-0 bottom-0 items-center px-4`,
+            { paddingBottom: embedded ? 16 : Math.max(insets.bottom, 16) },
+          ]}
+        >
+          {mainAction === "approve" ? (
+            <Button
+              label={t("common:actions.approve")}
+              leftIcon="check"
+              shape="rounded"
+              style={tw`shadow-lg`}
+              onPress={openApproveModal}
+            />
+          ) : (
+            <Button
+              label={t("bills:proofUpload.uploadProof")}
+              leftIcon="upload"
+              shape="rounded"
+              style={tw`shadow-lg`}
+              onPress={() => uploadSourceSheetRef.current?.present()}
+            />
+          )}
+        </View>
+      )}
 
       <ApproveTransactionModal
         transaction={transaction}
