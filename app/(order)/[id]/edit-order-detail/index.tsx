@@ -72,6 +72,7 @@ import {
   type CustomizationSelection,
 } from "@/core/menu/models/customization.model";
 import CustomizationPicker from "@/presentation/restaurant-menu/components/customization-picker";
+import { getSplitGroups } from "@/core/menu/models/unit-split.model";
 import ModifierLines from "@/presentation/orders/components/modifier-lines";
 
 const MAX_QUANTITY = 20;
@@ -527,13 +528,25 @@ export default function EditOrderDetailScreen() {
             </Card>
 
             {canCustomize ? (
-              <CustomizationPicker
-                product={product}
-                variantId={variantId}
-                selection={selection}
-                onChange={setSelection}
-                blocksWithoutStock={blocksWithoutStock}
-              />
+              <>
+                <CustomizationPicker
+                  product={product}
+                  variantId={variantId}
+                  selection={selection}
+                  onChange={setSelection}
+                  blocksWithoutStock={blocksWithoutStock}
+                />
+                {/* A saved line keeps one pick for all its units
+                    (plans/opciones-por-unidad.md decision 14). */}
+                {counter > 1 &&
+                  getSplitGroups(product, variantId).length > 0 && (
+                    <ThemedText type="small" style={tw`text-gray-500`}>
+                      {t("menu:customization.savedLineSamePicks", {
+                        count: counter,
+                      })}
+                    </ThemedText>
+                  )}
+              </>
             ) : (
               <ModifierLines modifiers={orderDetail.modifiers} />
             )}

@@ -65,6 +65,19 @@ import {
   type CustomizationSelection,
 } from "@/core/menu/models/customization.model";
 import CustomizationPicker from "@/presentation/restaurant-menu/components/customization-picker";
+import UnitSplitPicker from "@/presentation/restaurant-menu/components/unit-split-picker";
+import {
+  buildSplitLines,
+  getSplitGroups,
+  getSplitMode,
+  getSplitSelectionProblem,
+  getUnitTemplate,
+  initUnits,
+  resizeUnits,
+  sharedSelectionOf,
+  splitPicksOf,
+  type UnitPicks,
+} from "@/core/menu/models/unit-split.model";
 
 const MIN_QUANTITY = 1;
 const MAX_QUANTITY = 20;
@@ -246,6 +259,19 @@ export default function ProductScreen() {
           )),
   );
 
+  // Picks of the "pick one" groups for each unit, used when the quantity
+  // is 2 or more (plans/opciones-por-unidad.md). Editing "4 × Mora" starts
+  // with Mora on all 4.
+  const [units, setUnits] = useState<UnitPicks>(() =>
+    initUnits(
+      splitPicksOf(
+        selection,
+        getSplitGroups(activeProduct, selectedOption?.id),
+      ),
+      Math.max(counter, 1),
+    ),
+  );
+
   const [price, setPrice] = useState(
     String(activeOrderDetail ? activeOrderDetail.price : selectedOption?.price),
   );
@@ -280,6 +306,7 @@ export default function ProductScreen() {
   );
 
   const { mutate: addOrderDetailToOrder } = useOrders().addOrderDetailToOrder;
+  const { mutate: addOrderDetailsToOrder } = useOrders().addOrderDetails;
   const { isLoading: isReplacing, mutate: replaceOrderDetail } =
     useOrders().replaceOrderDetail;
   const { authorize } = useRemovalAuthorization();
@@ -322,12 +349,35 @@ export default function ProductScreen() {
   const isCustomizable = hasCustomization(activeProduct);
   // The selected variant's own rules apply (plans/limites-por-variante.md).
   const variantId = selectedOption?.id;
+  // Quantity 2+ with a "pick one" group: each unit gets its own pick and the
+  // line is added as one line per combination. Replacing an order line
+  // saves a single line, so it keeps one pick for all.
+  const splitGroups = isCustomizable
+    ? getSplitGroups(activeProduct, variantId)
+    : [];
+  const splitMode = isReplaceMode
+    ? "none"
+    : getSplitMode(activeProduct, variantId, counter);
+  const isSplit = isCustomizable && splitMode !== "none";
+  const sharedSelection = sharedSelectionOf(selection, splitGroups);
+  const unitTemplate = getUnitTemplate(splitGroups, blocksWithoutStock);
   const modifierRows = isCustomizable
     ? buildModifierRows(activeProduct, selection, variantId)
     : [];
-  const selectionProblem = isCustomizable
-    ? getSelectionProblem(activeProduct, selection, variantId)
+  const splitProblem = isSplit
+    ? getSplitSelectionProblem(
+        activeProduct,
+        sharedSelection,
+        units,
+        splitGroups,
+        variantId,
+      )
     : null;
+  const selectionProblem = isSplit
+    ? splitProblem
+    : isCustomizable
+      ? getSelectionProblem(activeProduct, selection, variantId)
+      : null;
 
   const basePrice =
     selectedOption?.price ?? getProductDefaultOption(activeProduct)?.price ?? 0;
@@ -348,6 +398,115 @@ export default function ProductScreen() {
   const customizationPayload = isCustomizable
     ? toCustomizationPayload(selection, modifierRows, customPrice)
     : undefined;
+
+  // The lines a split adds, each priced with its own picks.
+  const splitLines = isSplit
+    ? buildSplitLines(sharedSelection, units, splitGroups).map((line) => {
+        const rows = buildModifierRows(
+          activeProduct,
+          line.selection,
+          variantId,
+        );
+        return {
+          quantity: line.quantity,
+          selection: line.selection,
+          rows,
+          price: customPrice
+            ? parsedCustomPrice
+            : calculateUnitPrice(basePrice, rows),
+        };
+      })
+    : [];
+  const lineTotal = isSplit
+    ? splitLines.reduce((sum, line) => sum + line.quantity * line.price, 0)
+    : counter * effectivePrice;
+
+  const splitCartLines = () =>
+    splitLines.map((line) => ({
+      quantity: line.quantity,
+      product: activeProduct,
+      description: notes,
+      price: line.price,
+      tagIds: selectedTagIds,
+      productOption: selectedOption!,
+      typeOrderDetail: typeOrderDetail || order?.type || orderType,
+      customization: line.selection,
+      modifiers: line.rows,
+      customPrice,
+    }));
+
+  /** Adds the split lines wherever this screen adds. */
+  const addSplitLines = () => {
+    const lines = splitCartLines();
+    if (cart.mode === "order") {
+      if (!order) return;
+      // One event: the lines arrive and print together.
+      addOrderDetailsToOrder(
+        {
+          orderId: order.id,
+          newDetails: lines.map((line) => ({
+            productId: line.product.id,
+            quantity: line.quantity,
+            price: line.price,
+            description: line.description,
+            productOptionId: line.productOption.id,
+            typeOrderDetail: line.typeOrderDetail,
+            tagIds: line.tagIds,
+            customization: toCustomizationPayload(
+              line.customization,
+              line.modifiers,
+              customPrice,
+            ),
+          })),
+        },
+        {},
+      );
+      return;
+    }
+    // Editing a cart line: it's replaced by the split lines, which merge
+    // with identical lines already there.
+    if (activeOrderDetail?.id && isEditMode) {
+      const store = useEditOrderCartStore.getState();
+      store.removeNewItem(activeOrderDetail.id);
+      lines.forEach((line) => store.addNewItem(line));
+      return;
+    }
+    if (activeOrderDetail?.id && cart.mode === "cart") {
+      const store = useNewOrderStore.getState();
+      const current = store.details.find(
+        (detail) => detail.id === activeOrderDetail.id,
+      );
+      if (current) store.removeDetail(current);
+      lines.forEach((line) => store.addDetail(line));
+      return;
+    }
+    lines.forEach((line) => cart.addLine(line));
+  };
+
+  /**
+   * Quantity changes keep the units in step: going from 1 to more starts
+   * from the current picks, new units get the defaults, and back to 1 the
+   * remaining unit's picks become the line's.
+   */
+  const changeCounter = (value: number) => {
+    const base = counter < 2 ? [splitPicksOf(selection, splitGroups)] : units;
+    const next = resizeUnits(
+      base,
+      Math.max(value, 1),
+      unitTemplate,
+      splitGroups,
+    );
+    setUnits(next);
+    if (value < 2 && counter >= 2 && splitGroups.length)
+      setSelection((current) => {
+        const shared = sharedSelectionOf(current, splitGroups);
+        return {
+          ...shared,
+          modifierIds: [...shared.modifierIds, ...(next[0] ?? [])],
+        };
+      });
+    setCounter(value);
+  };
 
   const newLine = () => ({
     quantity: counter,
@@ -423,6 +582,12 @@ export default function ProductScreen() {
       return;
     }
 
+    if (isSplit) {
+      addSplitLines();
+      goToMenu();
+      return;
+    }
+
     if (activeOrderDetail?.id && isEditMode) {
       updateEditItem(activeOrderDetail.id, newLine());
     } else if (activeOrderDetail?.id && cart.mode === "cart") {
@@ -479,6 +644,27 @@ export default function ProductScreen() {
         seen,
       ),
     );
+    // Units keep the picks the new variant still offers; groups left
+    // without one take its default.
+    const nextGroups = getSplitGroups(activeProduct, option.id);
+    const nextIds = new Set(
+      nextGroups.flatMap((group) => group.options.map((o) => o.id)),
+    );
+    const nextTemplate = getUnitTemplate(nextGroups, blocksWithoutStock);
+    setUnits((current) =>
+      current.map((unit) => {
+        const kept = unit.filter((id) => nextIds.has(id));
+        const missing = nextTemplate.filter(
+          (id) =>
+            !nextGroups.some(
+              (group) =>
+                group.options.some((o) => o.id === id) &&
+                group.options.some((o) => kept.includes(o.id)),
+            ),
+        );
+        return [...kept, ...missing];
+      }),
+    );
     if (fitted.dropped.length)
       toast(
         t("menu:customization.droppedForVariant", {
@@ -516,7 +702,19 @@ export default function ProductScreen() {
                       style={tw`flex-row items-center gap-3 flex-wrap bg-transparent`}
                     >
                       <ThemedText type="body2" style={tw`text-gray-500`}>
-                        {formatCurrency(effectivePrice)}
+                        {formatCurrency(
+                          // Split per unit: the price before the per-unit picks.
+                          isSplit && !customPrice
+                            ? calculateUnitPrice(
+                                basePrice,
+                                buildModifierRows(
+                                  activeProduct,
+                                  sharedSelection,
+                                  variantId,
+                                ),
+                              )
+                            : effectivePrice,
+                        )}
                       </ThemedText>
                       {/* Products with variants show stock on each variant instead. */}
                       {selectedStock && (
@@ -687,6 +885,18 @@ export default function ProductScreen() {
               </Section>
             )}
 
+            {isSplit && (
+              <UnitSplitPicker
+                product={activeProduct}
+                variantId={variantId}
+                mode={splitMode}
+                groups={splitGroups}
+                units={units}
+                onChange={setUnits}
+                blocksWithoutStock={blocksWithoutStock}
+              />
+            )}
+
             {isCustomizable && (
               <CustomizationPicker
                 product={activeProduct}
@@ -694,6 +904,16 @@ export default function ProductScreen() {
                 selection={selection}
                 onChange={setSelection}
                 blocksWithoutStock={blocksWithoutStock}
+                excludeGroupIds={
+                  isSplit
+                    ? new Set(splitGroups.map((group) => group.group.id))
+                    : undefined
+                }
+                sharedNote={
+                  isSplit
+                    ? t("menu:customization.forAllUnits", { count: counter })
+                    : undefined
+                }
               />
             )}
           </ScrollView>
@@ -701,14 +921,14 @@ export default function ProductScreen() {
           <ThemedView style={tw`px-4 pt-2 pb-4 gap-3`}>
             <QuantityStepper
               value={counter}
-              onChange={setCounter}
+              onChange={changeCounter}
               min={MIN_QUANTITY}
               max={MAX_QUANTITY}
               incrementDisabled={atStockLimit}
             />
 
             <Button
-              label={`${addLabel} · ${formatCurrency(counter * effectivePrice)}`}
+              label={`${addLabel} · ${formatCurrency(lineTotal)}`}
               onPress={onAddProduct}
               loading={isReplacing}
               disabled={
@@ -723,9 +943,22 @@ export default function ProductScreen() {
 
             {selectionProblem && (
               <ThemedText type="small" style={tw`text-gray-600`}>
-                {t("menu:customization.pickToContinue", {
-                  count: selectionProblem.min,
-                  group: selectionProblem.groupName,
+                {"missing" in selectionProblem
+                  ? t("menu:customization.pickPerUnitToContinue", {
+                      count: selectionProblem.missing,
+                      group: selectionProblem.groupName,
+                    })
+                  : t("menu:customization.pickToContinue", {
+                      count: selectionProblem.min,
+                      group: selectionProblem.groupName,
+                    })}
+              </ThemedText>
+            )}
+
+            {!selectionProblem && splitLines.length > 1 && (
+              <ThemedText type="small" style={tw`text-gray-600`}>
+                {t("menu:customization.splitInto", {
+                  count: splitLines.length,
                 })}
               </ThemedText>
             )}

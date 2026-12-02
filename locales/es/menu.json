@@ -89,6 +89,23 @@
     "soldOut": "Agotado",
     "pickToContinue_one": "Elige una opción en {{group}} para continuar",
     "pickToContinue_other": "Elige {{count}} opciones en {{group}} para continuar",
-    "droppedForVariant": "Se quitó {{names}}: {{variant}} no lo permite"
+    "droppedForVariant": "Se quitó {{names}}: {{variant}} no lo permite",
+    "requiredAtLeast_one": "Obligatorio · elige al menos {{count}}",
+    "requiredAtLeast_other": "Obligatorio · elige al menos {{count}}",
+    "perUnitRequired": "Obligatorio · 1 por unidad · {{done}} de {{total}}",
+    "perUnitOptional": "Opcional · 1 por unidad · {{done}} de {{total}}",
+    "forAllUnits": "Para las {{count}} unidades",
+    "byUnitTitle": "Por unidad",
+    "byUnitSubtitle": "Elige para cada unidad · {{done}} de {{total}} listas",
+    "unit": "Unidad {{number}}",
+    "unitOf": "Unidad {{number}} de {{total}}",
+    "notPicked": "Sin elegir",
+    "applyToNext": "Aplicar a las siguientes",
+    "fillRest": "Poner todas las unidades que faltan en {{option}}",
+    "pickPerUnitToContinue_one": "Elige {{group}} de {{count}} unidad más para continuar",
+    "pickPerUnitToContinue_other": "Elige {{group}} de {{count}} unidades más para continuar",
+    "splitInto_one": "Se agrega en {{count}} línea",
+    "splitInto_other": "Se agrega en {{count}} líneas",
+    "savedLineSamePicks": "Estas opciones son para las {{count}} unidades. Para opciones distintas, agrega el producto otra vez desde el menú."
   }
 }

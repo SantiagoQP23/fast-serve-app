@@ -90,6 +90,23 @@
     "soldOut": "Sold out",
     "pickToContinue_one": "Pick one option in {{group}} to continue",
     "pickToContinue_other": "Pick {{count}} options in {{group}} to continue",
-    "droppedForVariant": "Removed {{names}}: not allowed on {{variant}}"
+    "droppedForVariant": "Removed {{names}}: not allowed on {{variant}}",
+    "requiredAtLeast_one": "Required · pick at least {{count}}",
+    "requiredAtLeast_other": "Required · pick at least {{count}}",
+    "perUnitRequired": "Required · 1 per unit · {{done}} of {{total}}",
+    "perUnitOptional": "Optional · 1 per unit · {{done}} of {{total}}",
+    "forAllUnits": "For all {{count}} units",
+    "byUnitTitle": "Per unit",
+    "byUnitSubtitle": "Pick for each unit · {{done}} of {{total}} ready",
+    "unit": "Unit {{number}}",
+    "unitOf": "Unit {{number}} of {{total}}",
+    "notPicked": "Not picked",
+    "applyToNext": "Apply to the next ones",
+    "fillRest": "Put all remaining units on {{option}}",
+    "pickPerUnitToContinue_one": "Pick {{group}} for {{count}} more unit to continue",
+    "pickPerUnitToContinue_other": "Pick {{group}} for {{count}} more units to continue",
+    "splitInto_one": "Adds {{count}} line",
+    "splitInto_other": "Adds {{count}} lines",
+    "savedLineSamePicks": "These picks apply to all {{count}} units. For different ones, add the product again from the menu."
   }
 }
