@@ -32,7 +32,11 @@ const ORDER_GONE_CODES = ["ORDER_CLOSED", "ORDER_NOT_FOUND"];
 /** The server is still processing the same operation; ask again later. */
 const IN_PROGRESS_CODE = "ORDER_OPERATION_IN_PROGRESS";
 
-type SendResult = "sent" | "failed" | "retry";
+/**
+ * retry: no answer (connection trouble), stop and try again later.
+ * busy: the server is still running this action; other orders go on.
+ */
+type SendResult = "sent" | "failed" | "retry" | "busy";
 
 const orderFromResponse = (
   data: unknown,
@@ -119,7 +123,7 @@ export const useOutboxRunner = () => {
 
       if (resp?.code === IN_PROGRESS_CODE) {
         outbox.setStatus(op.id, "pending");
-        return "retry";
+        return "busy";
       }
 
       if (
@@ -212,15 +216,19 @@ export const useOutboxRunner = () => {
 
     let result: SendResult | null = null;
     let sentAny = false;
+    // Orders whose action the server is still running: their later actions
+    // wait (to keep the order), the rest of the queue goes on.
+    const busyOrders = new Set<string>();
 
     try {
       while (socket.connected) {
         const ops = useOutboxStore
           .getState()
           .operations.filter((op) => op.restaurantId === restaurantId);
-        const blockedOrders = new Set(
-          ops.filter((op) => op.status === "failed").map((op) => op.orderId),
-        );
+        const blockedOrders = new Set([
+          ...ops.filter((op) => op.status === "failed").map((op) => op.orderId),
+          ...busyOrders,
+        ]);
         const next = ops.find(
           (op) => op.status === "pending" && !blockedOrders.has(op.orderId),
         );
@@ -228,13 +236,14 @@ export const useOutboxRunner = () => {
 
         result = await send(socket, next);
         if (result === "sent") sentAny = true;
+        if (result === "busy") busyOrders.add(next.orderId);
         if (result === "retry") break;
       }
     } finally {
       runningRef.current = false;
     }
 
-    if (result === "retry") {
+    if (result === "retry" || busyOrders.size > 0) {
       const delay =
         RETRY_DELAYS_MS[
           Math.min(retryAttemptRef.current, RETRY_DELAYS_MS.length - 1)
