@@ -32,6 +32,25 @@ const ORDER_GONE_CODES = ["ORDER_CLOSED", "ORDER_NOT_FOUND"];
 /** The server is still processing the same operation; ask again later. */
 const IN_PROGRESS_CODE = "ORDER_OPERATION_IN_PROGRESS";
 
+/**
+ * Actions that tell the server when they were queued, so a change that sat
+ * offline for long doesn't push the order's owner. Only these: the server
+ * rejects fields it doesn't expect on the others.
+ */
+const QUEUED_AT_EVENTS: string[] = [
+  OrderSocketEvent.updateOrder,
+  OrderSocketEvent.updateOrderDetail,
+  OrderSocketEvent.updateOrderDetails,
+  OrderSocketEvent.addOrderDetail,
+  OrderSocketEvent.addOrderDetails,
+  OrderSocketEvent.deleteOrderDetail,
+];
+
+const payloadToSend = (op: OutboxOperation) =>
+  QUEUED_AT_EVENTS.includes(op.event)
+    ? { ...op.payload, queuedAt: new Date(op.createdAt).toISOString() }
+    : op.payload;
+
 type SendResult = "sent" | "failed" | "retry";
 
 const orderFromResponse = (
@@ -109,7 +128,7 @@ export const useOutboxRunner = () => {
       try {
         resp = await activeSocket
           .timeout(SEND_TIMEOUT_MS)
-          .emitWithAck(op.event, op.payload);
+          .emitWithAck(op.event, payloadToSend(op));
       } catch {
         // Timed out or disconnected: the server may or may not have it.
         // Resending with the same operationId is safe either way.

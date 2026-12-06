@@ -202,6 +202,24 @@ export const authUpdateLanguage = async (
   }
 };
 
+/** Pushes when someone else changes an order of yours. */
+export const authUpdateNotifyOrderChanges = async (
+  notifyOrderChanges: boolean,
+): Promise<{ user: User | null; errorCode?: string }> => {
+  try {
+    const { data } = await restaurantApi.patch<User>("/auth/me", {
+      notifyOrderChanges,
+    });
+
+    return { user: data };
+  } catch (error) {
+    const apiError = getApiError(error);
+    const errorCode = apiError.fromServer ? apiError.code : undefined;
+    console.log("Update order pushes error", errorCode, apiError.message);
+    return { user: null, errorCode };
+  }
+};
+
 export const authDeleteAccount = async (): Promise<{
   success: boolean;
   errorCode?: string;

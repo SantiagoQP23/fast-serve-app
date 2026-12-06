@@ -6,6 +6,7 @@ import {
   authLinkGoogleAccount,
   authUpdateProfile,
   authUpdateLanguage,
+  authUpdateNotifyOrderChanges,
   authRegister,
   authLogout,
   authDeleteAccount,
@@ -79,6 +80,9 @@ export interface AuthState {
   updateCurrentRestaurantInfo: (info: Partial<Restaurant>) => void;
   updateLanguage: (
     language: LanguageCode,
+  ) => Promise<{ success: boolean; errorCode?: string }>;
+  updateNotifyOrderChanges: (
+    enabled: boolean,
   ) => Promise<{ success: boolean; errorCode?: string }>;
   deleteAccount: () => Promise<{ success: boolean; errorCode?: string }>;
   changePassword: (
@@ -470,6 +474,26 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       // Forget the server value so the next session start uploads this one
       // instead of switching the app back.
       set({ user: { ...user, language: null } });
+      return { success: false, errorCode };
+    }
+
+    set({ user: updatedUser });
+    return { success: true };
+  },
+
+  updateNotifyOrderChanges: async (enabled: boolean) => {
+    const { user } = get();
+    if (!user) return { success: false };
+
+    // Show the new value right away; put it back if the server says no.
+    const previous = user.notifyOrderChanges;
+    set({ user: { ...user, notifyOrderChanges: enabled } });
+
+    const { user: updatedUser, errorCode } =
+      await authUpdateNotifyOrderChanges(enabled);
+    if (!updatedUser) {
+      const current = get().user;
+      if (current) set({ user: { ...current, notifyOrderChanges: previous } });
       return { success: false, errorCode };
     }
 
