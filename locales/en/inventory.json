@@ -564,6 +564,7 @@
   },
   "productRecipe": {
     "title": "Recipe",
+    "editTitle": "Edit recipe",
     "allVariants": "All",
     "enoughFor": "Enough for: {{list}}",
     "empty": "No ingredients yet",

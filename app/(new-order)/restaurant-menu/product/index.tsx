@@ -68,6 +68,7 @@ import CustomizationPicker from "@/presentation/restaurant-menu/components/custo
 import UnitSplitPicker from "@/presentation/restaurant-menu/components/unit-split-picker";
 import {
   buildSplitLines,
+  fitUnitsToVariant,
   getSplitGroups,
   getSplitMode,
   getSplitSelectionProblem,
@@ -259,7 +260,7 @@ export default function ProductScreen() {
           )),
   );
 
-  // Picks of the "pick one" groups for each unit, used when the quantity
+  // Picks of the option groups for each unit, used when the quantity
   // is 2 or more (plans/opciones-por-unidad.md). Editing "4 × Mora" starts
   // with Mora on all 4.
   const [units, setUnits] = useState<UnitPicks>(() =>
@@ -349,7 +350,7 @@ export default function ProductScreen() {
   const isCustomizable = hasCustomization(activeProduct);
   // The selected variant's own rules apply (plans/limites-por-variante.md).
   const variantId = selectedOption?.id;
-  // Quantity 2+ with a "pick one" group: each unit gets its own pick and the
+  // Quantity 2+ with option groups: each unit gets its own picks and the
   // line is added as one line per combination. Replacing an order line
   // saves a single line, so it keeps one pick for all.
   const splitGroups = isCustomizable
@@ -576,7 +577,34 @@ export default function ProductScreen() {
     );
   };
 
+  // What keeps the line from being added, told on tap instead of under the
+  // button.
+  const blockedMessage = requiresOptionSelection
+    ? t("menu:product.pickVariantToContinue")
+    : selectionProblem
+      ? "missing" in selectionProblem
+        ? t("menu:customization.pickPerUnitToContinue", {
+            count: selectionProblem.missing,
+            group: selectionProblem.groupName,
+          })
+        : t("menu:customization.pickToContinue", {
+            count: selectionProblem.min,
+            group: selectionProblem.groupName,
+          })
+      : blockedByStock
+        ? selectedStock!.remaining === 0
+          ? t("menu:product.stock.noneLeft")
+          : t("menu:product.stock.exceeds", {
+              count: selectedStock!.remaining,
+            })
+        : null;
+
   const onAddProduct = () => {
+    if (blockedMessage) {
+      toast.error(blockedMessage);
+      return;
+    }
+
     if (isReplaceMode) {
       replaceProductInOrder();
       return;
@@ -645,25 +673,10 @@ export default function ProductScreen() {
       ),
     );
     // Units keep the picks the new variant still offers; groups left
-    // without one take its default.
+    // without one take its defaults.
     const nextGroups = getSplitGroups(activeProduct, option.id);
-    const nextIds = new Set(
-      nextGroups.flatMap((group) => group.options.map((o) => o.id)),
-    );
-    const nextTemplate = getUnitTemplate(nextGroups, blocksWithoutStock);
     setUnits((current) =>
-      current.map((unit) => {
-        const kept = unit.filter((id) => nextIds.has(id));
-        const missing = nextTemplate.filter(
-          (id) =>
-            !nextGroups.some(
-              (group) =>
-                group.options.some((o) => o.id === id) &&
-                group.options.some((o) => kept.includes(o.id)),
-            ),
-        );
-        return [...kept, ...missing];
-      }),
+      fitUnitsToVariant(current, nextGroups, blocksWithoutStock),
     );
     if (fitted.dropped.length)
       toast(
@@ -933,37 +946,13 @@ export default function ProductScreen() {
               loading={isReplacing}
               disabled={
                 isUnavailable ||
-                blockedByStock ||
                 isReplacing ||
-                requiresOptionSelection ||
-                !!selectionProblem ||
                 (!selectedOption && !isReplaceMode)
               }
             />
 
-            {selectionProblem && (
-              <ThemedText type="small" style={tw`text-gray-600`}>
-                {"missing" in selectionProblem
-                  ? t("menu:customization.pickPerUnitToContinue", {
-                      count: selectionProblem.missing,
-                      group: selectionProblem.groupName,
-                    })
-                  : t("menu:customization.pickToContinue", {
-                      count: selectionProblem.min,
-                      group: selectionProblem.groupName,
-                    })}
-              </ThemedText>
-            )}
-
-            {!selectionProblem && splitLines.length > 1 && (
-              <ThemedText type="small" style={tw`text-gray-600`}>
-                {t("menu:customization.splitInto", {
-                  count: splitLines.length,
-                })}
-              </ThemedText>
-            )}
-
-            {exceedsStock && (
+            {/* When stock blocks the line, the tap says so instead. */}
+            {exceedsStock && !blockedByStock && (
               <ThemedView style={tw`flex-row items-center gap-1.5`}>
                 <Icon
                   name="circle-alert"

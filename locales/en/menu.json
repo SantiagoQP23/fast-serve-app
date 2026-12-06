@@ -33,6 +33,7 @@
       "exceeds_one": "Only {{count}} left in stock",
       "exceeds_other": "Only {{count}} left in stock"
     },
+    "pickVariantToContinue": "Pick a variant to continue",
     "updateLine": "Update item",
     "extras": "Extras",
     "note": "Note",
@@ -105,8 +106,6 @@
     "fillRest": "Put all remaining units on {{option}}",
     "pickPerUnitToContinue_one": "Pick {{group}} for {{count}} more unit to continue",
     "pickPerUnitToContinue_other": "Pick {{group}} for {{count}} more units to continue",
-    "splitInto_one": "Adds {{count}} line",
-    "splitInto_other": "Adds {{count}} lines",
     "savedLineSamePicks": "These picks apply to all {{count}} units. For different ones, add the product again from the menu."
   }
 }

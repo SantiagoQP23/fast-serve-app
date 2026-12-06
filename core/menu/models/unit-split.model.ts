@@ -11,9 +11,9 @@ import {
 
 /**
  * Options per unit (plans/opciones-por-unidad.md): with quantity 2 or more,
- * the "pick one" groups (Sabor, Término) are answered for each unit, and the
- * line is added as one line per combination ("2 × Mora", "2 × Naranjilla").
- * Other groups and removed ingredients apply to every unit.
+ * every option group (Sabor, Término, "Mariscos · elige 3", Extras) is
+ * answered for each unit, and the line is added as one line per combination
+ * ("2 × Mora", "2 × Naranjilla"). Removed ingredients apply to every unit.
  *
  * Units are kept as a list: each entry holds that unit's picks in the split
  * groups only. The list is unordered for the waiter; its order only says
@@ -27,18 +27,18 @@ export type SplitMode = "none" | "counts" | "units";
 
 type VariantId = number | null | undefined;
 
-/** The product's "pick one" groups on the variant: the ones split per unit. */
+/** The product's groups on the variant: all of them are split per unit. */
 export function getSplitGroups(
   product: Product | null | undefined,
   variantId?: VariantId,
 ): ActiveGroup[] {
-  return getActiveGroups(product, variantId).filter((group) => group.max === 1);
+  return getActiveGroups(product, variantId);
 }
 
 /**
- * "counts" (one split group: a counter per option), "units" (two or more:
- * one row per unit), or "none" (one unit, nothing to split, or a screen that
- * can only save one line).
+ * "counts" (a single "pick one" group: a counter per option), "units"
+ * (anything else: one row per unit), or "none" (one unit, nothing to split,
+ * or a screen that can only save one line).
  */
 export function getSplitMode(
   product: Product | null | undefined,
@@ -48,17 +48,29 @@ export function getSplitMode(
   if (quantity < 2) return "none";
   const groups = getSplitGroups(product, variantId);
   if (groups.length === 0) return "none";
-  return groups.length === 1 ? "counts" : "units";
+  return groups.length === 1 && groups[0].max === 1 ? "counts" : "units";
 }
 
 const optionIdsOf = (group: ActiveGroup) =>
   new Set(group.options.map((option) => option.id));
 
-/** The unit's pick in the group, if any. */
+/** The unit's pick in a "pick one" group, if any. */
 export const pickIn = (unit: string[], group: ActiveGroup): string | null => {
   const ids = optionIdsOf(group);
   return unit.find((id) => ids.has(id)) ?? null;
 };
+
+/** The unit's picks in the group, in option order. */
+export const picksIn = (unit: string[], group: ActiveGroup): string[] => {
+  const picked = new Set(unit);
+  return group.options
+    .filter((option) => picked.has(option.id))
+    .map((option) => option.id);
+};
+
+/** True when the unit has fewer picks than the group requires. */
+export const isUnitShort = (unit: string[], group: ActiveGroup): boolean =>
+  picksIn(unit, group).length < group.min;
 
 const withPick = (
   unit: string[],
@@ -70,13 +82,33 @@ const withPick = (
   return optionId ? [...others, optionId] : others;
 };
 
-/** The default a new unit gets in each split group (paused/sold out skipped). */
+/** The defaults a new unit gets in each split group (paused/sold out skipped). */
 export function getUnitTemplate(
   groups: ActiveGroup[],
   blocksWithoutStock: boolean,
 ): string[] {
   return groups.flatMap((group) =>
-    getAppliedDefaults(group, blocksWithoutStock).slice(0, 1),
+    getAppliedDefaults(group, blocksWithoutStock),
+  );
+}
+
+/**
+ * Fits each unit to another variant's groups: picks it still offers stay
+ * (trimmed to the group's maximum), and a group left with none takes its
+ * defaults.
+ */
+export function fitUnitsToVariant(
+  units: UnitPicks,
+  groups: ActiveGroup[],
+  blocksWithoutStock: boolean,
+): UnitPicks {
+  return units.map((unit) =>
+    groups.flatMap((group) => {
+      const kept = picksIn(unit, group);
+      if (kept.length === 0)
+        return getAppliedDefaults(group, blocksWithoutStock);
+      return group.max === null ? kept : kept.slice(0, group.max);
+    }),
   );
 }
 
@@ -119,8 +151,8 @@ export function initUnits(picks: string[], quantity: number): UnitPicks {
 
 /**
  * Fits the list to a new quantity. New units get the template (the
- * defaults). Fewer units take off unassigned ones first, then the last
- * touched.
+ * defaults). Fewer units take off ones missing a required pick first, then
+ * the last touched.
  */
 export function resizeUnits(
   units: UnitPicks,
@@ -136,10 +168,10 @@ export function resizeUnits(
     ];
   const next = [...units];
   while (next.length > quantity) {
-    const empty = findLastIndex(next, (unit) =>
-      groups.some((group) => pickIn(unit, group) === null),
+    const short = findLastIndex(next, (unit) =>
+      groups.some((group) => isUnitShort(unit, group)),
     );
-    next.splice(empty >= 0 ? empty : next.length - 1, 1);
+    next.splice(short >= 0 ? short : next.length - 1, 1);
   }
   return next;
 }
@@ -329,7 +361,7 @@ export function getSplitProblem(
 ): SplitProblem | null {
   for (const group of groups) {
     if (group.min < 1) continue;
-    const missing = units.filter((unit) => pickIn(unit, group) === null).length;
+    const missing = units.filter((unit) => isUnitShort(unit, group)).length;
     if (missing > 0) return { groupName: groupLabel(group.group), missing };
   }
   return null;
@@ -350,14 +382,20 @@ export function buildSplitLines(
   units: UnitPicks,
   groups: ActiveGroup[],
 ): SplitLine[] {
+  // Option positions of the unit's picks, group by group ([] for none).
   const rank = (unit: string[]) =>
-    groups.map((group) => {
-      const id = pickIn(unit, group);
-      return id ? group.options.findIndex((o) => o.id === id) : -1;
+    groups.flatMap((group) => {
+      const ids = picksIn(unit, group);
+      return [
+        ...ids.map((id) => group.options.findIndex((o) => o.id === id)),
+        -1,
+      ];
     });
   const byKey = new Map<string, { unit: string[]; quantity: number }>();
   for (const unit of units) {
-    const key = groups.map((group) => pickIn(unit, group) ?? "").join("|");
+    const key = groups
+      .map((group) => picksIn(unit, group).join(","))
+      .join("|");
     const entry = byKey.get(key);
     if (entry) entry.quantity += 1;
     else byKey.set(key, { unit, quantity: 1 });
@@ -366,9 +404,9 @@ export function buildSplitLines(
     .sort((a, b) => {
       const ra = rank(a.unit);
       const rb = rank(b.unit);
-      for (let i = 0; i < ra.length; i += 1)
+      for (let i = 0; i < Math.min(ra.length, rb.length); i += 1)
         if (ra[i] !== rb[i]) return ra[i] - rb[i];
-      return 0;
+      return ra.length - rb.length;
     })
     .map(({ unit, quantity }) => ({
       quantity,
@@ -376,9 +414,7 @@ export function buildSplitLines(
         ...shared,
         modifierIds: [
           ...shared.modifierIds,
-          ...groups
-            .map((group) => pickIn(unit, group))
-            .filter((id): id is string => !!id),
+          ...groups.flatMap((group) => picksIn(unit, group)),
         ],
       },
     }));

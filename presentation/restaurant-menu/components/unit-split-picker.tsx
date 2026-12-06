@@ -18,9 +18,10 @@ import {
   countPicks,
   fillRest,
   getGroupDefault,
+  isUnitShort,
   optionSoldOut,
   optionStockAllows,
-  pickIn,
+  picksIn,
   setPickCount,
   type SplitMode,
   type UnitPicks,
@@ -49,9 +50,9 @@ type Props = {
 };
 
 /**
- * The "pick one" groups answered per unit (plans/opciones-por-unidad.md):
- * a counter per option when there is one such group, or one row per unit
- * (each opening its own picker) when there are several.
+ * The option groups answered per unit (plans/opciones-por-unidad.md): a
+ * counter per option when the product has a single "pick one" group, or one
+ * row per unit (each opening its own picker) otherwise.
  */
 export default function UnitSplitPicker(props: Props) {
   return props.mode === "counts" ? (
@@ -170,7 +171,10 @@ function CountsGroup({
   );
 }
 
-/** "Unidad 1 · Mora, Frío", one row per unit; tap to pick for that unit. */
+/**
+ * "Unidad 1 · Camarón, Pulpo, Pescado · Frío", one row per unit; tap to pick
+ * for that unit.
+ */
 function UnitList({
   product,
   variantId,
@@ -183,15 +187,18 @@ function UnitList({
   const sheetRef = useRef<BottomSheetMethods>(null);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const groupIds = new Set(groups.map((group) => group.group.id));
-  const ready = units.filter((unit) =>
-    groups.every((group) => group.min < 1 || pickIn(unit, group) !== null),
+  const ready = units.filter(
+    (unit) => !groups.some((group) => isUnitShort(unit, group)),
   ).length;
 
   const summary = (unit: string[]) => {
     const names = groups
       .map((group) => {
-        const id = pickIn(unit, group);
-        return group.options.find((option) => option.id === id)?.name;
+        const ids = new Set(picksIn(unit, group));
+        return group.options
+          .filter((option) => ids.has(option.id))
+          .map((option) => option.name)
+          .join(", ");
       })
       .filter(Boolean);
     return names.length ? names.join(" · ") : null;
