@@ -349,11 +349,18 @@ export default function MenuOverviewContent() {
     categorySheetRef.current?.present();
   };
 
-  // Lands in the category on screen; from a search, starts with its name
-  const handleAddProduct = (inCategoryId: string = categoryId) => {
+  // An empty category's button locks the product to it; the floating one
+  // preselects the category on screen but lets the user pick another.
+  const handleAddProduct = (inCategoryId?: string) => {
+    const presetCategoryId = inCategoryId ?? categoryId;
     router.push({
       pathname: "/(profile)/menu/products/form",
-      params: inCategoryId ? { categoryId: inCategoryId } : undefined,
+      params: presetCategoryId
+        ? {
+            categoryId: presetCategoryId,
+            ...(inCategoryId ? {} : { showCategory: "true" }),
+          }
+        : undefined,
     });
   };
 

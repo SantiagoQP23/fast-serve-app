@@ -159,10 +159,13 @@ export default function MenuProductFormScreen() {
     options?: string;
     /** "COMBO" opens the form on a new combo. */
     type?: string;
+    /** "true" keeps the category select visible with `categoryId` preselected. */
+    showCategory?: string;
   }>();
 
   const isEditing = !!params.productId;
-  const hasPresetCategory = !isEditing && !!params.categoryId;
+  const hasPresetCategory =
+    !isEditing && !!params.categoryId && params.showCategory !== "true";
 
   const { categories, products } = useMenu();
   const { lastProductionAreaId, setLastProductionAreaId } = useMenuFormStore();

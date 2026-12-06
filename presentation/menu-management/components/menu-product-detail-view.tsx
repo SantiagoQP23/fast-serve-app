@@ -8,7 +8,6 @@ import {
   getComboRegularPrice,
   isFixedPart,
   resolveComboItems,
-  type ComboPart,
 } from "@/core/menu/models/combo.model";
 import { useEffect, useRef, useState } from "react";
 import { RefreshControl, ScrollView, Pressable, View } from "react-native";
@@ -71,13 +70,50 @@ import {
   VariantStockOverlays,
 } from "@/presentation/menu-management/components/variant-stock-section";
 
+/** One product of a combo; tapping it opens that product. */
+function ComboProductRow({
+  label,
+  priceDelta,
+  onPress,
+}: {
+  label: string;
+  priceDelta: number;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) =>
+        tw.style(
+          "flex-row items-center gap-3 py-3 min-h-12",
+          pressed && "opacity-70",
+        )
+      }
+    >
+      <ThemedText style={tw`flex-1`} numberOfLines={2}>
+        {label}
+      </ThemedText>
+      {priceDelta > 0 && (
+        <ThemedText type="body2" style={tw`text-gray-500`}>
+          +{formatCurrency(priceDelta)}
+        </ThemedText>
+      )}
+      <Icon name="chevron-right" size={20} color={tw.color("gray-400")} />
+    </Pressable>
+  );
+}
+
 /** What a combo is made of, with a way to change it (plans/combos.md). */
 function ComboContentsSummary({
   product,
   canManage,
+  onOpenProduct,
 }: {
   product: Product;
   canManage: boolean;
+  onOpenProduct: (productId: string) => void;
 }) {
   const { t } = useTranslation("menuManagement");
   const { products } = useMenu();
@@ -85,10 +121,6 @@ function ComboContentsSummary({
   const price = Number(getProductDefaultOption(product)?.price ?? 0);
   const regular = getComboRegularPrice(parts, products);
   const savings = Math.round((regular - price) * 100) / 100;
-  const labelOf = (part: ComboPart) =>
-    resolveComboItems(part, products)
-      .map((entry) => entry.label)
-      .join(", ");
   return (
     <ThemedView style={tw`gap-3 mt-4`}>
       <DetailSectionTitle
@@ -116,29 +148,39 @@ function ComboContentsSummary({
             {t("combo.empty")}
           </ThemedText>
         ) : (
-          parts.map((part, index) => (
-            <ThemedView
-              key={part.id}
-              style={[
-                tw`py-3 gap-1 bg-transparent`,
-                index < parts.length - 1 && tw`border-b border-divider`,
-              ]}
-            >
-              <ThemedText>
-                {isFixedPart(part)
-                  ? `${part.quantity} × ${labelOf(part)}`
-                  : t("combo.choiceSummary", {
+          parts.map((part, index) => {
+            const fixed = isFixedPart(part);
+            return (
+              <ThemedView
+                key={part.id}
+                style={[
+                  tw`bg-transparent`,
+                  !fixed && tw`pt-3`,
+                  index < parts.length - 1 && tw`border-b border-divider`,
+                ]}
+              >
+                {/* A choice lists the products the customer picks from */}
+                {!fixed && (
+                  <ThemedText type="small" style={tw`text-gray-500`}>
+                    {t("combo.choiceSummary", {
                       count: part.quantity,
                       part: part.name || t("combo.choice"),
                     })}
-              </ThemedText>
-              {!isFixedPart(part) && (
-                <ThemedText type="body2" style={tw`text-gray-500`}>
-                  {labelOf(part)}
-                </ThemedText>
-              )}
-            </ThemedView>
-          ))
+                  </ThemedText>
+                )}
+                {resolveComboItems(part, products).map((entry) => (
+                  <ComboProductRow
+                    key={entry.item.id}
+                    label={
+                      fixed ? `${part.quantity} × ${entry.label}` : entry.label
+                    }
+                    priceDelta={entry.item.priceDelta}
+                    onPress={() => onOpenProduct(entry.product.id)}
+                  />
+                ))}
+              </ThemedView>
+            );
+          })
         )}
       </DetailCard>
       {regular > 0 && (
@@ -222,13 +264,16 @@ export default function MenuProductDetailView({
   const usesRecipe = (product?.options ?? []).some(
     (option) => getVariantStockMode(option) === "recipe",
   );
+  // A combo's stock is its products' (hidden for now), so it gets no stock
+  // section.
+  const stockOption = isCombo ? null : singleOption;
   const [stock, stockSheets] = useVariantStockSection(
-    singleOption ? product : undefined,
-    singleOption ?? undefined,
+    stockOption ? product : undefined,
+    stockOption ?? undefined,
   );
   // One ⋯ sheet: with a single variant it is the stock section's, which
   // holds the product's actions too (its stock actions close it).
-  const moreSheetRef = singleOption
+  const moreSheetRef = stockOption
     ? stockSheets.optionsSheetRef
     : productActionsSheetRef;
   // Its second variant needs the first one to have a real name.
@@ -270,6 +315,19 @@ export default function MenuProductDetailView({
           params: { productId: newProduct.id },
         });
       },
+    });
+  };
+
+  // In the tablet pane it swaps the product; on its own screen it stacks,
+  // so back returns to the combo.
+  const handleOpenComboProduct = (id: string) => {
+    if (onOpenProduct) {
+      onOpenProduct(id);
+      return;
+    }
+    router.push({
+      pathname: "/(profile)/menu/products/detail",
+      params: { productId: id },
     });
   };
 
@@ -422,9 +480,9 @@ export default function MenuProductDetailView({
     );
   }
 
-  const singleOwn = !!singleOption && stock.mode === "own" && !!stock.ownItem;
+  const singleOwn = !!stockOption && stock.mode === "own" && !!stock.ownItem;
   const singleSetUp =
-    !!singleOption && stock.mode === "none" && stock.canManage;
+    !!stockOption && stock.mode === "none" && stock.canManage;
   const stockPillVariant: ActionGridItem["variant"] = product.isActive
     ? "primary"
     : "outline";
@@ -494,7 +552,7 @@ export default function MenuProductDetailView({
   // Managers always have product actions
   const hasMoreActions =
     canManage ||
-    (!!singleOption && (stock.canManage || stock.ownActions.length > 0));
+    (!!stockOption && (stock.canManage || stock.ownActions.length > 0));
   // Edit and ⋯ sit at the top right, stock actions in the stock section
   const hasPills = canManage && !product.isActive;
   const stockActions: ActionGridItem[] = singleOwn
@@ -769,7 +827,7 @@ export default function MenuProductDetailView({
           {header}
           {details}
           {/* A single variant's stock, right under what the product is */}
-          {singleOption && (
+          {stockOption && (
             <VariantStockCards
               section={stock}
               showMovements={false}
@@ -777,7 +835,11 @@ export default function MenuProductDetailView({
             />
           )}
           {isCombo ? (
-            <ComboContentsSummary product={product} canManage={canManage} />
+            <ComboContentsSummary
+              product={product}
+              canManage={canManage}
+              onOpenProduct={handleOpenComboProduct}
+            />
           ) : (
             variants
           )}
@@ -796,11 +858,11 @@ export default function MenuProductDetailView({
             />
           )}
           {/* The history is the longest, so it goes last */}
-          {singleOption && <VariantStockMovements section={stock} />}
+          {stockOption && <VariantStockMovements section={stock} />}
         </ScrollView>
       </Container>
 
-      {!singleOption && (
+      {!stockOption && (
         <ThemedBottomSheetModal
           ref={productActionsSheetRef}
           enablePanDownToClose
