@@ -223,6 +223,13 @@ export default function OrdersLayout() {
         />
 
         <Stack.Screen
+          name="menu/products/combo/products/index"
+          options={{
+            headerShown: false,
+          }}
+        />
+
+        <Stack.Screen
           name="menu/products/recipe/index"
           options={{
             headerShown: false,

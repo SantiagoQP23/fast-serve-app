@@ -604,9 +604,13 @@ export default function MenuProductFormScreen() {
               />
             </ThemedView>
 
-            {!isEditing && <Separator />}
+            {/* A combo has no production area, so its few fields don't need
+                dividing. */}
+            {!isEditing && !isCombo && <Separator />}
 
-            {!isEditing && (
+            {/* Left out when empty (a combo with its category preset), or its
+                gap doubles the space above the price. */}
+            {!isEditing && (!isCombo || !hasPresetCategory) && (
               <ThemedView style={tw`gap-4`}>
                 {!hasPresetCategory &&
                   (categories.length === 0 ? (
@@ -685,7 +689,7 @@ export default function MenuProductFormScreen() {
               </ThemedView>
             )}
 
-            {!isEditing && <Separator />}
+            {!isEditing && !isCombo && <Separator />}
 
             {!isEditing && (
               <ThemedView style={tw`gap-4`}>

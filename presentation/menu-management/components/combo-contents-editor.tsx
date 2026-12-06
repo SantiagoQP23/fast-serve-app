@@ -1,10 +1,10 @@
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable } from "react-native";
 import {
-  BottomSheetScrollView,
   BottomSheetView,
   type BottomSheetMethods,
 } from "@expo/ui/community/bottom-sheet";
+import { router, useFocusEffect } from "expo-router";
 
 import { typography } from "@/constants/theme";
 import { useTranslation } from "@/core/i18n/hooks/useTranslation";
@@ -14,8 +14,9 @@ import {
   getComboRegularPrice,
   type ComboPart,
 } from "@/core/menu/models/combo.model";
-import { isComboProduct, type Product } from "@/core/menu/models/product.model";
+import type { Product } from "@/core/menu/models/product.model";
 import { generateIdempotencyKey } from "@/helpers/idempotency";
+import { useComboPickerStore } from "@/presentation/menu-management/store/useComboPickerStore";
 import QuantityStepper from "@/presentation/orders/components/quantity-stepper";
 import Button from "@/presentation/theme/components/button";
 import Checkbox from "@/presentation/theme/components/checkbox";
@@ -119,9 +120,10 @@ export default function ComboContentsEditor({
   comboPrice: number;
 }) {
   const { t } = useTranslation(["menuManagement", "common"]);
-  const pickerRef = useRef<BottomSheetMethods>(null);
   const itemSheetRef = useRef<BottomSheetMethods>(null);
   const [pickerTarget, setPickerTarget] = useState<PickerTarget | null>(null);
+  const openPickerScreen = useComboPickerStore((state) => state.open);
+  const takePicked = useComboPickerStore((state) => state.take);
   const [editing, setEditing] = useState<{
     partKey: string;
     productOptionId: number;
@@ -151,9 +153,11 @@ export default function ComboContentsEditor({
   const removePart = (key: string) =>
     onChange(parts.filter((part) => part.key !== key));
 
-  const openPicker = (target: PickerTarget) => {
+  /** `initial`: the products already in the choice being edited. */
+  const openPicker = (target: PickerTarget, initial: ComboDraftItem[] = []) => {
     setPickerTarget(target);
-    pickerRef.current?.present();
+    openPickerScreen(target.mode === "choice", initial);
+    router.push("/(profile)/menu/products/combo/products");
   };
 
   const addChoice = () => {
@@ -166,20 +170,18 @@ export default function ComboContentsEditor({
   };
 
   const onPicked = (picked: ComboDraftItem[]) => {
-    pickerRef.current?.dismiss();
     if (!pickerTarget) return;
     if (pickerTarget.mode === "fixed") {
-      const [item] = picked;
-      if (!item) return;
+      // One fixed part per picked product.
       onChange([
         ...parts,
-        {
+        ...picked.map((item) => ({
           key: generateIdempotencyKey(),
           choice: false,
           name: "",
           quantity: 1,
           items: [item],
-        },
+        })),
       ]);
       return;
     }
@@ -194,6 +196,19 @@ export default function ComboContentsEditor({
       ),
     });
   };
+
+  // Back from the picker screen: take what was picked. Through a ref, so it
+  // sees the target and parts of the latest render, not the first one.
+  const onPickedRef = useRef(onPicked);
+  useEffect(() => {
+    onPickedRef.current = onPicked;
+  });
+  useFocusEffect(
+    useCallback(() => {
+      const picked = takePicked();
+      if (picked) onPickedRef.current(picked);
+    }, [takePicked]),
+  );
 
   const editingPart = editing
     ? parts.find((part) => part.key === editing.partKey)
@@ -225,11 +240,6 @@ export default function ComboContentsEditor({
     [parts, products],
   );
   const savings = Math.round((regular - comboPrice) * 100) / 100;
-
-  const pickerSelected =
-    pickerTarget?.mode === "choice"
-      ? (parts.find((part) => part.key === pickerTarget.partKey)?.items ?? [])
-      : [];
 
   return (
     <ThemedView style={tw`gap-3`}>
@@ -316,7 +326,7 @@ export default function ComboContentsEditor({
                 variant="outline"
                 size="small"
                 onPress={() =>
-                  openPicker({ mode: "choice", partKey: part.key })
+                  openPicker({ mode: "choice", partKey: part.key }, part.items)
                 }
               />
             </>
@@ -372,20 +382,6 @@ export default function ComboContentsEditor({
         </ThemedText>
       )}
 
-      <ThemedBottomSheetModal ref={pickerRef} enablePanDownToClose>
-        {pickerTarget && (
-          <ComboProductPicker
-            key={
-              pickerTarget.mode === "choice" ? pickerTarget.partKey : "fixed"
-            }
-            products={products}
-            multiple={pickerTarget.mode === "choice"}
-            initial={pickerSelected}
-            onDone={onPicked}
-          />
-        )}
-      </ThemedBottomSheetModal>
-
       <ThemedBottomSheetModal ref={itemSheetRef} enablePanDownToClose>
         <BottomSheetView style={tw`px-4 pb-6 pt-2 gap-4`}>
           {editingPart && editingItem && (
@@ -439,212 +435,5 @@ export default function ComboContentsEditor({
         </BottomSheetView>
       </ThemedBottomSheetModal>
     </ThemedView>
-  );
-}
-
-/**
- * Menu products to put in a combo, with search. One pick for a fixed part;
- * several for a choice, where a product's name picks all its variants
- * (decision 4). Combos can't go inside combos (decision 6).
- */
-function ComboProductPicker({
-  products,
-  multiple,
-  initial,
-  onDone,
-}: {
-  products: Product[];
-  multiple: boolean;
-  initial: ComboDraftItem[];
-  onDone: (items: ComboDraftItem[]) => void;
-}) {
-  const { t } = useTranslation(["menuManagement", "common"]);
-  const [search, setSearch] = useState("");
-  const [picked, setPicked] = useState<ComboDraftItem[]>(initial);
-
-  const candidates = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return products
-      .filter((product) => !isComboProduct(product) && product.isActive)
-      .filter((product) => !term || product.name.toLowerCase().includes(term))
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map((product) => ({
-        product,
-        options: product.options.filter((option) => option.isActive),
-      }))
-      .filter((entry) => entry.options.length > 0);
-  }, [products, search]);
-
-  const isPicked = (optionId: number) =>
-    picked.some((item) => item.productOptionId === optionId);
-
-  const toggle = (product: Product, optionId: number) => {
-    if (!multiple) {
-      onDone([
-        {
-          productId: product.id,
-          productOptionId: optionId,
-          priceDelta: 0,
-          isDefault: false,
-        },
-      ]);
-      return;
-    }
-    setPicked((current) =>
-      current.some((item) => item.productOptionId === optionId)
-        ? current.filter((item) => item.productOptionId !== optionId)
-        : [
-            ...current,
-            {
-              productId: product.id,
-              productOptionId: optionId,
-              priceDelta: 0,
-              isDefault: false,
-            },
-          ],
-    );
-  };
-
-  const toggleProduct = (product: Product, optionIds: number[]) => {
-    const all = optionIds.every(isPicked);
-    setPicked((current) => {
-      const rest = current.filter(
-        (item) => !optionIds.includes(item.productOptionId),
-      );
-      return all
-        ? rest
-        : [
-            ...rest,
-            ...optionIds.map((productOptionId) => ({
-              ...(current.find(
-                (i) => i.productOptionId === productOptionId,
-              ) ?? {
-                productId: product.id,
-                productOptionId,
-                priceDelta: 0,
-                isDefault: false,
-              }),
-            })),
-          ];
-    });
-  };
-
-  return (
-    <BottomSheetScrollView contentContainerStyle={tw`px-4 pb-6 pt-2 gap-3`}>
-      <ThemedText type="h4">
-        {multiple ? t("combo.pickProducts") : t("combo.addFixed")}
-      </ThemedText>
-      <TextInput
-        icon="search"
-        placeholder={t("combo.searchProducts")}
-        value={search}
-        onChangeText={setSearch}
-        bottomSheet
-      />
-      {candidates.length === 0 && (
-        <ThemedText type="body2" style={tw`text-gray-500 py-4 text-center`}>
-          {t("combo.noProducts")}
-        </ThemedText>
-      )}
-      {candidates.map(({ product, options }) => {
-        const several = options.length > 1;
-        if (!several) {
-          const [option] = options;
-          return (
-            <Pressable
-              key={product.id}
-              onPress={() => toggle(product, option.id)}
-              accessibilityRole={multiple ? "checkbox" : "button"}
-              accessibilityState={
-                multiple ? { checked: isPicked(option.id) } : undefined
-              }
-              style={({ pressed }) => [
-                tw`flex-row items-center gap-3 py-2 min-h-12`,
-                pressed && tw`opacity-60`,
-              ]}
-            >
-              {multiple && (
-                <Icon
-                  name={isPicked(option.id) ? "square-check" : "square"}
-                  size={20}
-                  color={tw.color(
-                    isPicked(option.id) ? "on-surface" : "gray-400",
-                  )}
-                />
-              )}
-              <ThemedText style={tw`flex-1`}>{product.name}</ThemedText>
-              <ThemedText type="body2" style={tw`text-gray-600`}>
-                {formatCurrency(option.price)}
-              </ThemedText>
-            </Pressable>
-          );
-        }
-        const ids = options.map((option) => option.id);
-        return (
-          <ThemedView key={product.id} style={tw`bg-transparent`}>
-            <Pressable
-              onPress={multiple ? () => toggleProduct(product, ids) : undefined}
-              disabled={!multiple}
-              accessibilityRole={multiple ? "checkbox" : undefined}
-              accessibilityState={
-                multiple ? { checked: ids.every(isPicked) } : undefined
-              }
-              style={({ pressed }) => [
-                tw`flex-row items-center gap-3 py-2 min-h-12`,
-                pressed && tw`opacity-60`,
-              ]}
-            >
-              {multiple && (
-                <Icon
-                  name={ids.every(isPicked) ? "square-check" : "square"}
-                  size={20}
-                  color={tw.color(
-                    ids.some(isPicked) ? "on-surface" : "gray-400",
-                  )}
-                />
-              )}
-              <ThemedText style={[tw`flex-1`, { fontFamily: typography.bold }]}>
-                {product.name}
-              </ThemedText>
-            </Pressable>
-            {options.map((option) => (
-              <Pressable
-                key={option.id}
-                onPress={() => toggle(product, option.id)}
-                accessibilityRole={multiple ? "checkbox" : "button"}
-                accessibilityState={
-                  multiple ? { checked: isPicked(option.id) } : undefined
-                }
-                style={({ pressed }) => [
-                  tw`flex-row items-center gap-3 py-2 pl-8 min-h-11`,
-                  pressed && tw`opacity-60`,
-                ]}
-              >
-                {multiple && (
-                  <Icon
-                    name={isPicked(option.id) ? "square-check" : "square"}
-                    size={18}
-                    color={tw.color(
-                      isPicked(option.id) ? "on-surface" : "gray-400",
-                    )}
-                  />
-                )}
-                <ThemedText style={tw`flex-1`}>{option.name}</ThemedText>
-                <ThemedText type="body2" style={tw`text-gray-600`}>
-                  {formatCurrency(option.price)}
-                </ThemedText>
-              </Pressable>
-            ))}
-          </ThemedView>
-        );
-      })}
-      {multiple && (
-        <Button
-          label={t("combo.usePicked", { count: picked.length })}
-          disabled={picked.length === 0}
-          onPress={() => onDone(picked)}
-        />
-      )}
-    </BottomSheetScrollView>
   );
 }
