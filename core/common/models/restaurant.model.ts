@@ -52,6 +52,12 @@ export interface Restaurant {
   phone: string;
   email: string;
   subscription?: Subscription;
+  /** ISO country code (EC, CO, MX…). Missing on old backends. */
+  country?: string | null;
+  /** ISO currency code. Saved, not used for display yet. */
+  currency?: string | null;
+  /** IANA time zone. Saved, not used yet. */
+  timezone?: string | null;
   /** Restaurante principal, solo en sucursales. */
   parentRestaurantId?: string | null;
   parentRestaurant?: Pick<Restaurant, "id" | "name"> | null;

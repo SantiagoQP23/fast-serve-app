@@ -2,6 +2,7 @@
   "welcome": {
     "title": "{{name}} is ready",
     "body": "We set up the basics so you can take an order today. You can change everything later.",
+    "bodyAnother": "It's a separate restaurant, with its own menu, cash register, staff and subscription. We set up the basics so you can take an order today.",
     "tables_one": "{{count}} table",
     "tables_other": "{{count}} tables",
     "areas": "Areas: {{names}}",

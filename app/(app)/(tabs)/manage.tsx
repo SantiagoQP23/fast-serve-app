@@ -180,12 +180,21 @@ export default function ManageScreen() {
             </ThemedView>
           )}
         </ThemedView>
-        <ThemedView style={tw`flex-row mb-8`}>
+        <ThemedView style={tw`flex-row mb-8 gap-2`}>
           <Button
             label={t("manage.manageRestaurant")}
             onPress={() => router.push("/(profile)/restaurant/info")}
             variant="outline"
             leftIcon="store"
+            size="extra-small"
+            style={tw`mt-4`}
+          />
+          {/* Switch, add a new restaurant or a branch, join with QR. */}
+          <Button
+            label={t("manage.myRestaurants")}
+            onPress={() => router.push("/(profile)/restaurant/list")}
+            variant="outline"
+            leftIcon="arrow-left-right"
             size="extra-small"
             style={tw`mt-4`}
           />

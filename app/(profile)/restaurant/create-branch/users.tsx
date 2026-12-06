@@ -13,6 +13,7 @@ import { Roles, User } from "@/core/auth/models/user.model";
 import { getUsers } from "@/core/users/actions/user-actions";
 import { RestaurantService } from "@/core/restaurant/services/restaurant.service";
 import type { BranchRole } from "@/core/restaurant/dto/create-branch.dto";
+import { useEnterRestaurant } from "@/presentation/profile/hooks/useEnterRestaurant";
 import { useAuthStore } from "@/presentation/auth/store/useAuthStore";
 import {
   NO_AREA_KEY,
@@ -45,7 +46,8 @@ const BRANCH_ROLES: BranchRole[] = [
  */
 export default function CreateBranchUsersScreen() {
   const { t } = useTranslation("auth");
-  const { user: currentUser, currentRestaurant, changeStatus } = useAuthStore();
+  const { user: currentUser, currentRestaurant } = useAuthStore();
+  const enterRestaurant = useEnterRestaurant();
   const { online } = useContext(SocketContext);
   const {
     details,
@@ -127,11 +129,7 @@ export default function CreateBranchUsersScreen() {
   const handleCreate = async () => {
     try {
       const response = await createBranch.mutateAsync();
-      await changeStatus(
-        response.token,
-        response.user,
-        response.currentRestaurant ?? undefined,
-      );
+      await enterRestaurant(response);
       if (useAuthStore.getState().bootstrapStatus === "error") {
         toast.error(t("validations.bootstrapError"));
       }

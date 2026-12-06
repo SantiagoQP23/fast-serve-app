@@ -23,6 +23,7 @@ import {
 } from "@/presentation/subscriptions/utils/subscription-status";
 import { useAuthStore } from "@/presentation/auth/store/useAuthStore";
 import { useTranslation } from "@/core/i18n/hooks/useTranslation";
+import { countryName } from "@/core/restaurant/utils/countries";
 import { formatDate } from "@/core/i18n/utils";
 import { ScreenLayout } from "@/presentation/theme/layout/screen-layout";
 import { isAdminLevelRole, Roles } from "@/core/auth/models/user.model";
@@ -222,7 +223,7 @@ function SubscriptionSummary({
 }
 
 export default function RestaurantInfoScreen() {
-  const { t } = useTranslation("auth");
+  const { t, language } = useTranslation("auth");
   const navigation = useNavigation();
   const { user, currentRestaurant } = useAuthStore();
 
@@ -330,6 +331,14 @@ export default function RestaurantInfoScreen() {
               value={currentRestaurant.capacity}
               {...emptyProps("capacity")}
             />
+            {currentRestaurant.country && (
+              <InfoRow
+                label={t("createRestaurant.country")}
+                value={countryName(currentRestaurant.country, language)}
+                placeholder=""
+                addLabel=""
+              />
+            )}
           </InfoSection>
 
           <Button
