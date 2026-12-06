@@ -15,14 +15,56 @@ import {
   useNotificationsStore,
 } from "@/presentation/shared/store/useNotificationsStore";
 import { useAppForeground } from "@/presentation/shared/hooks/useAppForeground";
+import { getViewingOrderId } from "@/presentation/orders/viewing-order";
+import { useOrdersStore } from "@/presentation/orders/store/useOrdersStore";
+import i18n from "@/core/i18n/i18n.config";
+
+const ORDER_PUSH_TYPES: string[] = [
+  PushNotificationType.ORDER_CHANGED,
+  PushNotificationType.ORDER_ASSIGNED,
+  PushNotificationType.ORDER_REMOVED,
+];
+
+/** The server sends order pushes through this Android channel. */
+const ORDERS_CHANNEL_ID = "orders";
+
+interface PendingOrder {
+  orderId: string;
+  restaurantId?: string;
+  deleted?: boolean;
+}
+
+const toPendingOrder = (
+  notification: PushNotification,
+): PendingOrder | null => {
+  const orderId = notification.payload?.orderId;
+  if (typeof orderId !== "string" || !orderId) return null;
+  const restaurantId = notification.payload?.restaurantId;
+  return {
+    orderId,
+    restaurantId: typeof restaurantId === "string" ? restaurantId : undefined,
+    deleted: notification.payload?.deleted === true,
+  };
+};
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-    shouldShowBanner: true,
-    shouldShowList: true,
-  }),
+  handleNotification: async (notification) => {
+    const data = notification.request.content.data as any as PushNotification;
+    // The order on screen already shows the change live.
+    const viewingOrderId = getViewingOrderId();
+    const isViewedOrder =
+      !!data &&
+      !!viewingOrderId &&
+      ORDER_PUSH_TYPES.includes(data.type) &&
+      data.payload?.orderId === viewingOrderId;
+
+    return {
+      shouldPlaySound: !isViewedOrder,
+      shouldSetBadge: !isViewedOrder,
+      shouldShowBanner: !isViewedOrder,
+      shouldShowList: !isViewedOrder,
+    };
+  },
 });
 
 interface SendPushOptions {
@@ -63,6 +105,14 @@ async function setupAndroidChannel() {
     importance: Notifications.AndroidImportance.MAX,
     vibrationPattern: [0, 250, 250, 250],
     lightColor: "#FF231F7C",
+  });
+
+  // Changes other people make to your orders. Its own channel so it can be
+  // muted or given another sound from the Android settings.
+  await Notifications.setNotificationChannelAsync(ORDERS_CHANNEL_ID, {
+    name: i18n.t("auth:settings.orderChangesChannel"),
+    importance: Notifications.AndroidImportance.HIGH,
+    vibrationPattern: [0, 250, 250, 250],
   });
 }
 
@@ -105,6 +155,7 @@ export const usePushNotifications = () => {
     string | null
   >("");
   const [pendingRestaurantsOpen, setPendingRestaurantsOpen] = useState(false);
+  const [pendingOrder, setPendingOrder] = useState<PendingOrder | null>(null);
   const rootNavigationState = useRootNavigationState();
 
   const authStatus = useAuthStore((state) => state.status);
@@ -241,6 +292,11 @@ export const usePushNotifications = () => {
             case PushNotificationType.RESTAURANT_ACCESS_GRANTED:
               setPendingRestaurantsOpen(true);
               break;
+            case PushNotificationType.ORDER_CHANGED:
+            case PushNotificationType.ORDER_ASSIGNED:
+            case PushNotificationType.ORDER_REMOVED:
+              setPendingOrder(toPendingOrder(notification));
+              break;
           }
         }
       });
@@ -274,6 +330,11 @@ export const usePushNotifications = () => {
             break;
           case PushNotificationType.RESTAURANT_ACCESS_GRANTED:
             setPendingRestaurantsOpen(true);
+            break;
+          case PushNotificationType.ORDER_CHANGED:
+          case PushNotificationType.ORDER_ASSIGNED:
+          case PushNotificationType.ORDER_REMOVED:
+            setPendingOrder(toPendingOrder(notification));
             break;
 
           // case PushNotificationType.NEW_ORDER:
@@ -339,6 +400,37 @@ export const usePushNotifications = () => {
         router.push("/(profile)/restaurant/list");
       });
   }, [pendingRestaurantsOpen, rootNavigationState?.key]);
+
+  useEffect(() => {
+    if (!rootNavigationState.key) return;
+    if (!pendingOrder) return;
+    setPendingOrder(null);
+
+    // Deleted: the push already says it, there's nothing to open.
+    if (pendingOrder.deleted) return;
+
+    // An order of another branch: pick the branch first.
+    const currentRestaurantId = useAuthStore.getState().currentRestaurant?.id;
+    if (
+      pendingOrder.restaurantId &&
+      currentRestaurantId &&
+      pendingOrder.restaurantId !== currentRestaurantId
+    ) {
+      router.push("/(profile)/restaurant/list");
+      return;
+    }
+
+    const { orders, setActiveOrder } = useOrdersStore.getState();
+    const order = orders.find((o) => o.id === pendingOrder.orderId);
+    if (order && !order.isClosed) {
+      setActiveOrder(order);
+      router.push(`/(order)/${order.num}`);
+      return;
+    }
+
+    // Not loaded here or already closed: this screen fetches it by id.
+    router.push(`/(order-view)/${pendingOrder.orderId}`);
+  }, [pendingOrder, rootNavigationState?.key]);
 
   return {
     // Props

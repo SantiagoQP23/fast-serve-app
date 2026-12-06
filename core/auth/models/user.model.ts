@@ -61,4 +61,6 @@ export interface User {
   emailVerifiedAt?: Date;
   /** Language for push notifications; null until the app saves one. */
   language?: LanguageCode | null;
+  /** Push when someone else changes an order of yours. Default on. */
+  notifyOrderChanges?: boolean;
 }

@@ -6,7 +6,8 @@ import { ThemedText } from "@/presentation/theme/components/themed-text";
 import { ThemedView } from "@/presentation/theme/components/themed-view";
 import tw from "@/presentation/theme/lib/tailwind";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigation, useRouter } from "expo-router";
+import { useFocusEffect, useNavigation, useRouter } from "expo-router";
+import { setViewingOrderId } from "@/presentation/orders/viewing-order";
 import Icon from "@/presentation/theme/components/icon";
 import { OrderType } from "@/core/orders/enums/order-type.enum";
 import Button from "@/presentation/theme/components/button";
@@ -124,6 +125,15 @@ export default function OrderDetailView({
   const setActiveOrder = useOrdersStore((state) => state.setActiveOrder);
   const setActiveOrderDetail = useOrdersStore(
     (state) => state.setActiveOrderDetail,
+  );
+
+  // No push banner for the order you're looking at.
+  const viewedOrderId = order?.id ?? null;
+  useFocusEffect(
+    useCallback(() => {
+      setViewingOrderId(viewedOrderId);
+      return () => setViewingOrderId(null);
+    }, [viewedOrderId]),
   );
 
   const init = useEditOrderCartStore((state) => state.init);

@@ -42,7 +42,11 @@ export default function SettingsScreen() {
   const { t } = useTranslation("auth");
   const [visible, setVisible] = useState(false);
   const [blockedVisible, setBlockedVisible] = useState(false);
-  const { logout, updateLanguage } = useAuthStore();
+  const { logout, updateLanguage, updateNotifyOrderChanges } = useAuthStore();
+  // Saved on the account: it applies on every phone you sign in on.
+  const notifyOrderChanges = useAuthStore(
+    (state) => state.user?.notifyOrderChanges !== false,
+  );
   const language = useGlobalStore((state) => state.language);
   const languagePickerRef = useRef<BottomSheetPickerRef>(null);
   const theme = useThemeStore((state) => state.theme);
@@ -80,6 +84,15 @@ export default function SettingsScreen() {
     if (!success) {
       toast.error(
         translateErrorCode(errorCode, t("settings.languageSaveError")),
+      );
+    }
+  };
+
+  const handleOrderChangesChange = async (value: boolean) => {
+    const { success, errorCode } = await updateNotifyOrderChanges(value);
+    if (!success) {
+      toast.error(
+        translateErrorCode(errorCode, t("settings.orderChangesSaveError")),
       );
     }
   };
@@ -338,6 +351,18 @@ export default function SettingsScreen() {
                 />
               </ThemedView>
             )}
+          </Card>
+
+          <Card style={tw`gap-2 p-4 rounded-3xl`}>
+            <Switch
+              label={t("settings.orderChangesTitle")}
+              value={notificationsOn && notifyOrderChanges}
+              onValueChange={handleOrderChangesChange}
+              disabled={!notificationsOn}
+            />
+            <ThemedText type="small">
+              {t("settings.orderChangesDescription")}
+            </ThemedText>
           </Card>
 
           <Card style={tw`gap-2 p-4 rounded-3xl`}>
