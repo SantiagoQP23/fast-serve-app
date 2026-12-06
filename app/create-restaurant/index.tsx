@@ -12,6 +12,12 @@ import { useAuthStore } from "@/presentation/auth/store/useAuthStore";
 import { useTranslation } from "@/core/i18n/hooks/useTranslation";
 import { RestaurantService } from "@/core/restaurant/services/restaurant.service";
 import { getErrorMessage } from "@/core/api/get-error-message";
+import {
+  countryOptions,
+  guessRestaurantCountry,
+} from "@/core/restaurant/utils/countries";
+import { useEnterRestaurant } from "@/presentation/profile/hooks/useEnterRestaurant";
+import Select from "@/presentation/theme/components/select";
 
 import Button from "@/presentation/theme/components/button";
 import TextInput from "@/presentation/theme/components/text-input";
@@ -25,11 +31,17 @@ type CreateRestaurantFormData = {
   email?: string;
   address?: string;
   tablesQuantity: number;
+  country: string;
 };
 
 export default function CreateRestaurantScreen() {
-  const { t } = useTranslation("auth");
-  const { changeStatus } = useAuthStore();
+  const { t, language } = useTranslation("auth");
+  const enterRestaurant = useEnterRestaurant();
+  // Opened from the Restaurantes list by someone already in a restaurant:
+  // the new one is separate from it.
+  const fromAnotherRestaurant = useAuthStore(
+    (state) => !!state.currentRestaurant,
+  );
 
   const createRestaurantMutation = useMutation({
     mutationFn: (data: CreateRestaurantFormData) =>
@@ -54,6 +66,7 @@ export default function CreateRestaurantScreen() {
       })
       .min(1, t("createRestaurant.validations.tablesQuantityMin"))
       .max(50, t("createRestaurant.validations.tablesQuantityMax")),
+    country: z.string().length(2),
   });
 
   const {
@@ -68,6 +81,7 @@ export default function CreateRestaurantScreen() {
       email: "",
       address: "",
       tablesQuantity: 4,
+      country: guessRestaurantCountry(),
     },
   });
 
@@ -78,11 +92,7 @@ export default function CreateRestaurantScreen() {
         console.log("Create restaurant response:", response);
 
         if (response?.token && response?.user) {
-          await changeStatus(
-            response.token,
-            response.user,
-            response.currentRestaurant ?? undefined,
-          );
+          await enterRestaurant(response);
 
           if (useAuthStore.getState().bootstrapStatus === "error") {
             toast.error(t("validations.bootstrapError"));
@@ -90,6 +100,9 @@ export default function CreateRestaurantScreen() {
           }
 
           // toast.success(t("createRestaurant.successMessage"));
+          // Coming from the Restaurantes list: drop the profile screens so
+          // back doesn't return to the previous restaurant's screens.
+          if (router.canDismiss()) router.dismissAll();
           // Owners of a new restaurant start with the onboarding; an old
           // backend doesn't send the flag, so they go straight to Inicio.
           router.replace(
@@ -121,16 +134,16 @@ export default function CreateRestaurantScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <ThemedView style={tw`items-center gap-2`}>
-            <Icon
-              name="building"
-              size={64}
-              color={tw.color("primary")}
-            />
+            <Icon name="building" size={64} color={tw.color("primary")} />
             <ThemedText type="h2" style={tw`text-center`}>
               {t("createRestaurant.title")}
             </ThemedText>
             <ThemedText type="body2" style={tw`text-center text-gray-600`}>
-              {t("createRestaurant.subtitle")}
+              {t(
+                fromAnotherRestaurant
+                  ? "createRestaurant.independentNote"
+                  : "createRestaurant.subtitle",
+              )}
             </ThemedText>
           </ThemedView>
 
@@ -168,6 +181,25 @@ export default function CreateRestaurantScreen() {
             {/*     /> */}
             {/*   )} */}
             {/* /> */}
+
+            <Controller
+              control={control}
+              name="country"
+              render={({ field: { onChange, value } }) => (
+                <ThemedView style={tw`gap-1`}>
+                  <Select
+                    label={t("createRestaurant.country")}
+                    options={countryOptions(language)}
+                    value={value}
+                    onChange={(code: string | number) => onChange(String(code))}
+                    searchable
+                  />
+                  <ThemedText type="small" style={tw`text-gray-500 px-1`}>
+                    {t("createRestaurant.countryHint")}
+                  </ThemedText>
+                </ThemedView>
+              )}
+            />
 
             <Controller
               control={control}

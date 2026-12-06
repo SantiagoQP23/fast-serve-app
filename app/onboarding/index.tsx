@@ -39,6 +39,11 @@ export default function OnboardingScreen() {
   const insets = useSafeAreaInsets();
   const { online } = useContext(SocketContext);
   const currentRestaurant = useAuthStore((state) => state.currentRestaurant);
+  // Owners who already had a restaurant get a line about this one being
+  // separate instead of the first-time welcome.
+  const hasOtherRestaurants = useAuthStore(
+    (state) => (state.user?.restaurantRoles?.length ?? 0) > 1,
+  );
   const tables = useTablesStore((state) => state.tables);
   const areas = useProductionAreasStore((state) => state.productionAreas);
   const paymentMethods = usePaymentMethodsStore(
@@ -158,7 +163,9 @@ export default function OnboardingScreen() {
             <ThemedText type="h2">
               {t("welcome.title", { name: currentRestaurant?.name ?? "" })}
             </ThemedText>
-            <ThemedText type="body2">{t("welcome.body")}</ThemedText>
+            <ThemedText type="body2">
+              {t(hasOtherRestaurants ? "welcome.bodyAnother" : "welcome.body")}
+            </ThemedText>
             <Card variant="default" style={tw`p-4 gap-4`}>
               {summary.map((row) => (
                 <ThemedView

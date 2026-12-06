@@ -2,6 +2,11 @@ import { KeyboardAvoidingView, Platform, ScrollView } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { z } from "zod";
 import { useForm, Controller } from "react-hook-form";
+import {
+  countryOptions,
+  DEFAULT_RESTAURANT_COUNTRY,
+} from "@/core/restaurant/utils/countries";
+import Select from "@/presentation/theme/components/select";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner-native";
@@ -29,12 +34,15 @@ type EditRestaurantFormData = {
   address: string;
   identification: string;
   capacity: string;
+  country: string;
 };
 
 export default function EditRestaurantScreen() {
-  const { t } = useTranslation("auth");
+  const { t, language } = useTranslation("auth");
   const { user, currentRestaurant, updateCurrentRestaurantInfo } =
     useAuthStore();
+  // Old backends don't send a country; then the field isn't shown.
+  const hasCountry = currentRestaurant?.country !== undefined;
   const canEdit = isAdminLevelRole(user?.role?.name);
   // Set by the info screen's "Add" links to open on the empty field.
   const { focus } = useLocalSearchParams<{ focus?: string }>();
@@ -69,6 +77,7 @@ export default function EditRestaurantScreen() {
         (val) => !val || /^\d+$/.test(val),
         t("editRestaurant.validations.invalidCapacity"),
       ),
+    country: z.string(),
   });
 
   const {
@@ -87,6 +96,7 @@ export default function EditRestaurantScreen() {
         currentRestaurant?.capacity != null
           ? String(currentRestaurant.capacity)
           : "",
+      country: currentRestaurant?.country ?? DEFAULT_RESTAURANT_COUNTRY,
     },
   });
 
@@ -99,15 +109,26 @@ export default function EditRestaurantScreen() {
       address: data.address.trim(),
       identification: data.identification.trim(),
       capacity: capacity ? Number(capacity) : null,
+      // The backend sets the new country's currency and time zone.
+      ...(hasCountry && data.country !== currentRestaurant?.country
+        ? { country: data.country }
+        : {}),
     };
 
     try {
-      await updateMutation.mutateAsync(payload);
+      const updated = await updateMutation.mutateAsync(payload);
       reportOnboardingStep(OnboardingStep.RESTAURANT_INFO);
       // No success toast: the info screen already shows the new info.
       updateCurrentRestaurantInfo({
         ...payload,
         capacity: payload.capacity ?? undefined,
+        ...(payload.country
+          ? {
+              country: updated?.country ?? payload.country,
+              currency: updated?.currency,
+              timezone: updated?.timezone,
+            }
+          : {}),
       });
       router.back();
     } catch (error) {
@@ -244,6 +265,27 @@ export default function EditRestaurantScreen() {
               />
             )}
           />
+
+          {hasCountry && canEdit && (
+            <Controller
+              control={control}
+              name="country"
+              render={({ field: { onChange, value } }) => (
+                <ThemedView style={tw`gap-1`}>
+                  <Select
+                    label={t("createRestaurant.country")}
+                    options={countryOptions(language)}
+                    value={value}
+                    onChange={(code: string | number) => onChange(String(code))}
+                    searchable
+                  />
+                  <ThemedText type="small" style={tw`text-gray-500 px-1`}>
+                    {t("createRestaurant.countryHint")}
+                  </ThemedText>
+                </ThemedView>
+              )}
+            />
+          )}
 
           {canEdit && (
             <ThemedView style={tw`mt-4`}>

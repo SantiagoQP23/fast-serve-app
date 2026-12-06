@@ -1,6 +1,9 @@
 import { restaurantApi } from "@/core/api/restaurantApi";
 import { LoginResponseDto } from "@/core/auth/dto/login.response.dto";
-import { CreateRestaurantDto } from "@/core/restaurant/dto/create-restaurant.dto";
+import {
+  CreateRestaurantDto,
+  RestaurantCreationLimit,
+} from "@/core/restaurant/dto/create-restaurant.dto";
 import { UpdateRestaurantDto } from "@/core/restaurant/dto/update-restaurant.dto";
 import { Restaurant } from "@/core/common/models/restaurant.model";
 import {
@@ -21,6 +24,14 @@ import {
 export class RestaurantService {
   static async create(data: CreateRestaurantDto) {
     const resp = await restaurantApi.post<LoginResponseDto>("restaurant", data);
+    return resp.data;
+  }
+
+  /** How many restaurants the user owns and whether they can add another. */
+  static async getCreationLimit() {
+    const resp = await restaurantApi.get<RestaurantCreationLimit>(
+      "restaurant/creation-limit",
+    );
     return resp.data;
   }
 

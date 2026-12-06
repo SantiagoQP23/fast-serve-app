@@ -2,6 +2,7 @@
   "welcome": {
     "title": "{{name}} está lista",
     "body": "Ya preparamos lo básico para que puedas tomar un pedido hoy mismo. Puedes cambiar todo después.",
+    "bodyAnother": "Es un restaurante independiente, con su propio menú, caja, personal y suscripción. Ya preparamos lo básico para que puedas tomar un pedido hoy mismo.",
     "tables_one": "{{count}} mesa",
     "tables_other": "{{count}} mesas",
     "areas": "Áreas: {{names}}",
