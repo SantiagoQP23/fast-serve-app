@@ -12,11 +12,18 @@ import type {
   ProductComponent,
   ProductModifierGroup,
 } from "./customization.model";
+import type { ComboPart } from "./combo.model";
 
 export enum ProductStatus {
   AVAILABLE = "AVAILABLE",
   OUT_OF_STOCK = "OUT_OF_STOCK",
   OUT_OF_SEASON = "OUT_OF_SEASON",
+}
+
+/** COMBO: made of other products (plans/combos.md). */
+export enum ProductType {
+  PRODUCT = "PRODUCT",
+  COMBO = "COMBO",
 }
 
 export interface Product {
@@ -38,7 +45,15 @@ export interface Product {
   components?: ProductComponent[];
   /** Linked groups of options, with the group and its options. */
   modifierGroups?: ProductModifierGroup[];
+  /** PRODUCT when absent (older servers). */
+  type?: ProductType;
+  /** Combos only: what the combo is made of, in order. */
+  comboParts?: ComboPart[];
 }
+
+export const isComboProduct = (
+  product: Pick<Product, "type"> | null | undefined,
+): boolean => product?.type === ProductType.COMBO;
 
 /**
  * The option that represents the product by default: the one flagged as

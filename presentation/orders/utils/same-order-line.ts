@@ -1,5 +1,6 @@
 import { NewOrderDetail } from "@/core/orders/dto/new-order-detail.dto";
 import { customizationKey } from "@/core/menu/models/customization.model";
+import { comboLineKey } from "@/core/menu/models/combo.model";
 
 const sameTags = (a: string[] = [], b: string[] = []) =>
   a.length === b.length && a.every((id) => b.includes(id));
@@ -18,4 +19,5 @@ export const isSameOrderLine = (
   a.typeOrderDetail === b.typeOrderDetail &&
   (a.description ?? "").trim() === (b.description ?? "").trim() &&
   sameTags(a.tagIds, b.tagIds) &&
-  customizationKey(a.modifiers) === customizationKey(b.modifiers);
+  customizationKey(a.modifiers) === customizationKey(b.modifiers) &&
+  comboLineKey(a.combo) === comboLineKey(b.combo);

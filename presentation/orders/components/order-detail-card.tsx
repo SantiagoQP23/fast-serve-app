@@ -49,6 +49,86 @@ import Swipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import { useOrderDetailStatus } from "../hooks/useOrderDetailStatus";
 import { useMarkOrderDelivered } from "../hooks/useMarkOrderDelivered";
 import { ThemedBottomSheetModal } from "@/presentation/theme/components/themed-bottom-sheet-modal";
+import { isComboProduct } from "@/core/menu/models/product.model";
+
+/**
+ * One product inside a combo, under the combo's card: its own status and
+ * checkbox, so the bar can deliver the drinks before the food is ready
+ * (plans/combos.md decision 14). It can't be edited or removed alone.
+ */
+function ComboChildRow({
+  child,
+  orderId,
+  readOnly,
+}: {
+  child: OrderDetail;
+  orderId?: string;
+  readOnly: boolean;
+}) {
+  const order = useOrdersStore((state) =>
+    !orderId || state.activeOrder?.id === orderId
+      ? state.activeOrder
+      : state.orders.find((o) => o.id === orderId),
+  );
+  const { markDelivered } = useMarkOrderDelivered();
+  const { mutate: updateOrderDetail } = useOrders().updateOrderDetail;
+  const { statusText, statusIconColor } = useOrderDetailStatus(child.status);
+  const isCancelled = child.status === OrderDetailStatus.CANCELLED;
+  const isDelivered = child.status === OrderDetailStatus.DELIVERED;
+  const showOption =
+    child.product.options.length > 1 && !!child.productOption;
+
+  const onCheckedChange = (checked: boolean) => {
+    if (!order) return;
+    if (checked) {
+      markDelivered(order, [child]);
+      return;
+    }
+    updateOrderDetail({
+      id: child.id,
+      orderId: order.id,
+      status: OrderDetailStatus.PENDING,
+      qtyDelivered: 0,
+    });
+  };
+
+  return (
+    <ThemedView
+      style={tw`flex-row gap-3 bg-transparent ${isCancelled ? "opacity-60" : ""}`}
+    >
+      {!isCancelled && (
+        <ThemedView style={tw`mt-0.5 bg-transparent`}>
+          <Checkbox
+            value={isDelivered}
+            onValueChange={onCheckedChange}
+            color={isDelivered ? "gray-500" : statusIconColor}
+            size="small"
+            disabled={readOnly}
+            accessibilityLabel={`${child.product.name}: ${statusText}`}
+          />
+        </ThemedView>
+      )}
+      <ThemedView style={tw`flex-1 gap-1 bg-transparent`}>
+        <ThemedText type="body2">
+          {child.product.name}
+          {showOption ? ` ${child.productOption?.name}` : ""}
+          <ThemedText type="body2" style={tw`text-gray-500`}>
+            {` ×${child.quantity}`}
+          </ThemedText>
+        </ThemedText>
+        <ModifierLines modifiers={child.modifiers} />
+        {child.description ? (
+          <ThemedText type="small">{child.description}</ThemedText>
+        ) : null}
+        {!isDelivered && !isCancelled && (
+          <ThemedText type="small" style={tw`text-gray-500`}>
+            {statusText}
+          </ThemedText>
+        )}
+      </ThemedView>
+    </ThemedView>
+  );
+}
 
 interface OrderDetailCardProps extends PressableProps {
   detail: OrderDetail;
@@ -63,6 +143,8 @@ interface OrderDetailCardProps extends PressableProps {
   showAmount?: boolean;
   /** A closed order's item: shown, but nothing on it can change. */
   readOnly?: boolean;
+  /** A combo's own product lines, listed under it (plans/combos.md). */
+  comboChildren?: OrderDetail[];
 }
 
 export default function OrderDetailCard({
@@ -77,6 +159,7 @@ export default function OrderDetailCard({
   onStartSelection,
   showAmount = true,
   readOnly = false,
+  comboChildren,
 }: OrderDetailCardProps) {
   const { t } = useTranslation(["common", "orders", "errors"]);
   // The card also renders outside the active order (the orders list cards),
@@ -150,8 +233,12 @@ export default function OrderDetailCard({
     return t(`orders:addAgain.reasons.${blocked.reason}`);
   };
 
+  const isCombo = isComboProduct(detail.product) || !!comboChildren?.length;
+
   // A price typed by hand differs from the variant plus its customizations.
+  // A combo's price also carries its products' extras: never flagged.
   const hasCustomPrice =
+    !isCombo &&
     !!detail.productOption &&
     calculateUnitPrice(
       detail.basePrice ?? detail.productOption.price,
@@ -292,12 +379,12 @@ export default function OrderDetailCard({
           <OrderDetailActionsBottomSheet
             detail={detail}
             onEditQuantity={handleEditQuantity}
-            onReplace={handleReplace}
+            onReplace={isCombo ? undefined : handleReplace}
             onReplaceBlockedInfo={() =>
               replaceBlockedSheetRef.current?.present()
             }
             onDelete={onRemoveDetail}
-            onAddAgain={canAddAgain ? handleAddAgain : undefined}
+            onAddAgain={canAddAgain && !isCombo ? handleAddAgain : undefined}
             addAgainBlockedHint={getAddAgainBlockedHint()}
             onClose={handleCloseBottomSheet}
           />
@@ -429,7 +516,10 @@ export default function OrderDetailCard({
                           </ThemedText>
                         )}
                       </ThemedView>
-                      <ModifierLines modifiers={detail.modifiers} />
+                      {/* A combo lists its products below instead. */}
+                      {!comboChildren?.length && (
+                        <ModifierLines modifiers={detail.modifiers} />
+                      )}
                       {detail.description && (
                         <ThemedText type="body2">
                           {detail.description}
@@ -518,6 +608,18 @@ export default function OrderDetailCard({
             </ThemedView>
           </Pressable>
         </Swipeable>
+        {!!comboChildren?.length && (
+          <ThemedView style={tw`mt-3 ml-10 gap-3 bg-transparent`}>
+            {comboChildren.map((child) => (
+              <ComboChildRow
+                key={child.id}
+                child={child}
+                orderId={orderId || order?.id}
+                readOnly={readOnly || isCancelled || selectionMode}
+              />
+            ))}
+          </ThemedView>
+        )}
       </ThemedView>
 
       {showTypeLabel && !readOnly && (

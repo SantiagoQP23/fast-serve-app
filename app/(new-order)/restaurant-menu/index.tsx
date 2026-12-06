@@ -21,7 +21,7 @@ import IconButton from "@/presentation/theme/components/icon-button";
 import { useMenu } from "@/presentation/restaurant-menu/hooks/useMenu";
 import { useProductSearch } from "@/presentation/restaurant-menu/hooks/useProductSearch";
 import { useSyncRefresh } from "@/presentation/sync/hooks/useSyncRefresh";
-import { Product } from "@/core/menu/models/product.model";
+import { Product, isComboProduct } from "@/core/menu/models/product.model";
 import { useMenuStore } from "@/presentation/restaurant-menu/store/useMenuStore";
 import Button from "@/presentation/theme/components/button";
 import { useEditOrderCartStore } from "@/presentation/orders/store/editOrderCartStore";
@@ -82,9 +82,13 @@ export default function RestaurantMenuScreen() {
     () => allCategories.filter((c) => c.isActive),
     [allCategories],
   );
+  const { allowsCombos } = useMenuCart();
   const products = useMemo(
-    () => allProducts.filter((p) => p.isActive),
-    [allProducts],
+    () =>
+      allProducts.filter(
+        (p) => p.isActive && (allowsCombos || !isComboProduct(p)),
+      ),
+    [allProducts, allowsCombos],
   );
   const isSearching = search.trim() !== "";
   const searchResults = useProductSearch(products, search);

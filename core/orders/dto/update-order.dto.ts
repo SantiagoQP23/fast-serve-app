@@ -1,3 +1,4 @@
+import type { ComboLinePayload } from "@/core/menu/models/combo.model";
 import type { LineCustomizationPayload } from "@/core/menu/models/customization.model";
 import { Ticket } from "@/core/tickets/models/ticket.model";
 import { OrderType } from "../enums/order-type.enum";
@@ -47,6 +48,8 @@ export interface AddOrderDetailToOrderDto {
   typeOrderDetail?: OrderType;
   /** Picks and removals; the server checks them and sets the price. */
   customization?: LineCustomizationPayload;
+  /** Combos: the products picked for one combo. */
+  combo?: ComboLinePayload;
 }
 
 export interface DeleteOrderDetailDto {
@@ -101,6 +104,8 @@ export interface OrderDetailBatchItemDto {
   typeOrderDetail?: OrderType;
   /** Picks and removals; the server checks them and sets the price. */
   customization?: LineCustomizationPayload;
+  /** Combos: the products picked for one combo. */
+  combo?: ComboLinePayload;
 }
 
 export interface AddOrderDetailsDto {

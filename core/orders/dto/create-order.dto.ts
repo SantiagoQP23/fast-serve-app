@@ -1,4 +1,5 @@
 import type { LineCustomizationPayload } from "@/core/menu/models/customization.model";
+import type { ComboLinePayload } from "@/core/menu/models/combo.model";
 import { OrderType } from "../enums/order-type.enum";
 
 export interface CreateOrderDto {
@@ -22,4 +23,6 @@ export interface CreateOrderDetailDto {
   tagIds?: string[];
   /** Picks and removals; the server checks them and sets the price. */
   customization?: LineCustomizationPayload;
+  /** Combos: the products picked for one combo. */
+  combo?: ComboLinePayload;
 }

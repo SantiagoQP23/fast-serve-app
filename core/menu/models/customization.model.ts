@@ -168,7 +168,15 @@ export interface ProductComponent {
   inventoryItem: CustomizationInventoryItem | null;
 }
 
-export type OrderDetailModifierKind = "CHOICE" | "EXTRA" | "REMOVED";
+/**
+ * COMBO_ITEM: one product picked in a combo ("2 × Mojito"), on the combo's
+ * own line (plans/combos.md). Its priceDelta is per unit of that product.
+ */
+export type OrderDetailModifierKind =
+  | "CHOICE"
+  | "EXTRA"
+  | "REMOVED"
+  | "COMBO_ITEM";
 
 /** Frozen copy of one customization on an order or sale line. */
 export interface OrderDetailModifier {
@@ -566,7 +574,13 @@ export function getModifiersTotal(
   rows: OrderDetailModifier[] | undefined,
 ): number {
   return round2(
-    (rows ?? []).reduce((sum, row) => sum + Number(row.priceDelta ?? 0), 0),
+    (rows ?? []).reduce(
+      (sum, row) =>
+        sum +
+        Number(row.priceDelta ?? 0) *
+          (row.kind === "COMBO_ITEM" ? Number(row.quantity ?? 1) : 1),
+      0,
+    ),
   );
 }
 
@@ -606,7 +620,10 @@ export function selectionFromRows(
 ): CustomizationSelection {
   return {
     modifierIds: (rows ?? [])
-      .filter((row) => row.kind !== "REMOVED" && row.modifierId)
+      .filter(
+        (row) =>
+          row.kind !== "REMOVED" && row.kind !== "COMBO_ITEM" && row.modifierId,
+      )
       .map((row) => row.modifierId as string),
     // Lines saved before the merge only have componentId: not editable
     // back, they keep their frozen copy.
@@ -621,7 +638,11 @@ export function customizationKey(
   rows: OrderDetailModifier[] | undefined,
 ): string {
   return (rows ?? [])
-    .map((row) => `${row.kind}:${row.groupName ?? ""}:${row.name}`)
+    .map(
+      (row) =>
+        `${row.kind}:${row.groupName ?? ""}:${row.name}` +
+        (row.kind === "COMBO_ITEM" ? `:${row.quantity ?? 1}` : ""),
+    )
     .sort()
     .join("|");
 }
@@ -647,6 +668,7 @@ export function formatModifierLines(
 ): string[] {
   return sortedRows(rows).map((row) => {
     if (row.kind === "REMOVED") return `${labels.without} ${row.name}`;
+    if (row.kind === "COMBO_ITEM") return `${row.quantity ?? 1} × ${row.name}`;
     if (row.kind === "CHOICE" && row.groupName)
       return `${row.groupName}: ${row.name}`;
     return `+ ${row.name}`;
@@ -667,7 +689,7 @@ export const rowsFromPayload = (
 ): OrderDetailModifier[] | undefined =>
   payload?.snapshot.map((row, index) => ({
     ...row,
-    quantity: 1,
+    quantity: row.quantity ?? 1,
     order: index,
   }));
 

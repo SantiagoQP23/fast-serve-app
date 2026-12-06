@@ -16,7 +16,11 @@ import type { CreateSectionDto } from "../interfaces/dto/create-section.dto";
 import type { UpdateSectionDto } from "../interfaces/dto/update-section.dto";
 import type { CreateCategoryDto } from "../interfaces/dto/create-category.dto";
 import type { UpdateCategoryDto } from "../interfaces/dto/update-category.dto";
-import type { CreateProductDto } from "../interfaces/dto/create-product.dto";
+import type {
+  CreateProductDto,
+  SaveComboPartDto,
+} from "../interfaces/dto/create-product.dto";
+import type { ComboPart } from "@/core/menu/models/combo.model";
 import type { UpdateProductDto } from "../interfaces/dto/update-product.dto";
 import type { CreateProductOptionDto } from "../interfaces/dto/create-product-option.dto";
 import type { UpdateProductOptionDto } from "../interfaces/dto/update-product-option.dto";
@@ -141,6 +145,25 @@ export const useMenuManagement = () => {
       toast.error(
         getErrorMessage(error, { fallback: t("products.updateError") }),
       );
+    },
+  });
+
+  const saveCombo = useMutation<
+    { productId: string; parts: ComboPart[] },
+    Error,
+    { productId: string; parts: SaveComboPartDto[] }
+  >({
+    mutationFn: ({ productId, parts }) =>
+      ProductsService.saveCombo(productId, parts),
+    onSuccess: ({ productId, parts }) => {
+      const product = useMenuStore
+        .getState()
+        .products.find((p) => p.id === productId);
+      if (product) upsertProduct({ ...product, comboParts: parts });
+      toast.success(t("combo.saved"));
+    },
+    onError: (error) => {
+      toast.error(getErrorMessage(error, { fallback: t("combo.saveError") }));
     },
   });
 
@@ -382,6 +405,7 @@ export const useMenuManagement = () => {
     deleteCategory,
     createProduct,
     updateProduct,
+    saveCombo,
     moveProductsToArea,
     deleteProduct,
     duplicateProduct,

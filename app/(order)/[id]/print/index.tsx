@@ -63,8 +63,10 @@ export default function OrderPrintScreen() {
     }
   };
 
+  // Combo products show as the combo's picks.
   const visibleDetails = order.details.filter(
-    (detail) => detail.status !== OrderDetailStatus.CANCELLED,
+    (detail) =>
+      detail.status !== OrderDetailStatus.CANCELLED && !detail.parentDetailId,
   );
 
   return (

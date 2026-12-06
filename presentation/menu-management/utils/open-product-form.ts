@@ -20,6 +20,8 @@ export function openProductForm(product: Product) {
       isActive: String(product.isActive),
       isPublic: String(product.isPublic),
       options: JSON.stringify(product.options ?? []),
+      // A combo has no production area to ask for.
+      ...(product.type && { type: product.type }),
     },
   });
 }

@@ -2,6 +2,8 @@ import { restaurantApi } from "@/core/api/restaurantApi";
 import type { Product } from "@/core/menu/models/product.model";
 import type { CreateProductDto } from "../interfaces/dto/create-product.dto";
 import type { UpdateProductDto } from "../interfaces/dto/update-product.dto";
+import type { SaveComboPartDto } from "../interfaces/dto/create-product.dto";
+import type { ComboPart } from "@/core/menu/models/combo.model";
 
 export class ProductsService {
   static async create(data: CreateProductDto): Promise<Product> {
@@ -24,6 +26,18 @@ export class ProductsService {
 
   static async duplicate(id: string): Promise<Product> {
     const resp = await restaurantApi.post<Product>(`/products/${id}/duplicate`);
+    return resp.data;
+  }
+
+  /** Replaces what the combo is made of (plans/combos.md). */
+  static async saveCombo(
+    productId: string,
+    parts: SaveComboPartDto[],
+  ): Promise<{ productId: string; parts: ComboPart[] }> {
+    const resp = await restaurantApi.put<{
+      productId: string;
+      parts: ComboPart[];
+    }>(`/products/${productId}/combo`, { parts });
     return resp.data;
   }
 

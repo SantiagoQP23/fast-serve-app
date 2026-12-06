@@ -106,5 +106,18 @@
     "pickPerUnitToContinue_one": "Elige {{group}} de {{count}} unidad más para continuar",
     "pickPerUnitToContinue_other": "Elige {{group}} de {{count}} unidades más para continuar",
     "savedLineSamePicks": "Estas opciones son para las {{count}} unidades. Para opciones distintas, agrega el producto otra vez desde el menú."
+  },
+  "combo": {
+    "label": "Combo",
+    "includes": "Incluye",
+    "choice": "Elección",
+    "choiceTitle": "{{part}} · elige {{count}}",
+    "pickedOf": "{{picked}} de {{total}}",
+    "completePart": "Completa {{part}}: {{picked}} de {{total}}",
+    "customizeToContinue": "Elige {{group}} de {{product}} para continuar",
+    "unavailablePick": "Un producto elegido no está disponible",
+    "customize": "Personalizar",
+    "missingProduct": "Un producto ya no está en el menú",
+    "samePicksForAll": "Los {{count}} combos llevan los mismos productos. Para otros productos, agrega el combo otra vez."
   }
 }

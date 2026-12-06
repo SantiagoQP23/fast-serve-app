@@ -93,6 +93,7 @@ export default function MenuCategoryProductsScreen() {
         productionAreaId: product.productionArea?.id
           ? String(product.productionArea.id)
           : "",
+        ...(product.type && { type: product.type }),
         isActive: String(product.isActive),
         isPublic: String(product.isPublic),
         options: JSON.stringify(product.options ?? []),

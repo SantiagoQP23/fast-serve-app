@@ -247,6 +247,12 @@
     "FINANCIAL_CASH_MOVEMENT_CANNOT_CANCEL": "Este movimiento no se puede anular",
     "FINANCIAL_TRANSACTION_FORBIDDEN": "Solo un administrador puede hacer esto",
     "FINANCIAL_CASH_SESSION_CHANGED": "La caja cambió, vuelve a intentarlo",
-    "FINANCIAL_CASH_SESSION_INVALID_ASSIGNEE": "Esa persona no puede recibir la caja"
+    "FINANCIAL_CASH_SESSION_INVALID_ASSIGNEE": "Esa persona no puede recibir la caja",
+    "ORDER_COMBO_PICKS_REQUIRED": "Elige los productos del combo. Si ya los elegiste, actualiza la app",
+    "ORDER_COMBO_ITEM_LOCKED": "Los productos de un combo se cambian desde el combo",
+    "ORDER_COMBO_NOT_SUPPORTED": "Los combos no se pueden usar aquí",
+    "MENU_COMBO_INVALID_PARTS": "El contenido del combo no es válido: revisa que cada parte tenga productos y que no incluya otro combo",
+    "MENU_PRODUCT_NOT_COMBO": "Este producto no es un combo",
+    "MENU_PRODUCT_IN_COMBO": "Este producto está en un combo. Quítalo del combo primero"
   }
 }
