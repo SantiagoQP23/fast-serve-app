@@ -36,7 +36,12 @@ export const useOrderPrint = (order: Order | null) => {
     }
 
     const detailsHtml = order.details
-      .filter((detail) => detail.status !== OrderDetailStatus.CANCELLED)
+      // Combo products show as the combo's picks, not as $0 lines.
+      .filter(
+        (detail) =>
+          detail.status !== OrderDetailStatus.CANCELLED &&
+          !detail.parentDetailId,
+      )
       .map((detail) => {
         const showProductOptionName =
           detail.product.options.length > 1 && detail.productOption;

@@ -57,7 +57,22 @@ export interface OrderDetail {
   modifiers?: OrderDetailModifier[];
   /** Variant price before customizations; null without them. */
   basePrice?: number | null;
+  /** A product inside a combo: the combo's line (plans/combos.md). */
+  parentDetailId?: string | null;
+  /** Combo products: their share of the combo's price, per unit. */
+  comboShare?: number | null;
 }
+
+/** A product line inside a combo: shown and billed through its combo. */
+export const isComboChild = (detail: Pick<OrderDetail, "parentDetailId">) =>
+  !!detail.parentDetailId;
+
+/** The product lines of a combo line, in the order they came. */
+export const getComboChildren = (
+  details: OrderDetail[],
+  parentId: string,
+): OrderDetail[] =>
+  details.filter((detail) => detail.parentDetailId === parentId);
 
 export enum ReplaceBlockReason {
   PAID = "PAID",

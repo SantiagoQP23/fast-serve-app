@@ -28,8 +28,10 @@ import { useTranslation } from "@/core/i18n/hooks/useTranslation";
 import { formatCurrency } from "@/core/i18n/utils";
 import {
   getProductDefaultOption,
+  isComboProduct,
   ProductStatus,
 } from "@/core/menu/models/product.model";
+import ComboOrderScreen from "@/presentation/restaurant-menu/components/combo-order-screen";
 import {
   ProductOption,
   ProductOptionStockLevel,
@@ -119,7 +121,17 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
  * extras, quantity and note, then add it. Also edits a line already in the
  * cart, and confirms the new product when replacing an order line.
  */
-export default function ProductScreen() {
+export default function ProductRoute() {
+  // Combos have their own screen (plans/combos.md decision 8). Decided once:
+  // the store clears the product when the screen closes.
+  const [combo] = useState(() => {
+    const product = useMenuStore.getState().activeProduct;
+    return product && isComboProduct(product) ? product : null;
+  });
+  return combo ? <ComboOrderScreen product={combo} /> : <ProductScreen />;
+}
+
+function ProductScreen() {
   const { t } = useTranslation(["menu", "orders", "common", "bills"]);
   const customPriceSheetRef = useRef<BottomSheetMethods>(null);
   const noteSheetRef = useRef<BottomSheetMethods>(null);

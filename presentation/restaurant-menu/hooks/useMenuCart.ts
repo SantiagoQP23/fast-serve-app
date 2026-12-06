@@ -1,7 +1,18 @@
 import { useMemo } from "react";
 import * as Haptics from "expo-haptics";
 
-import { Product, ProductStatus } from "@/core/menu/models/product.model";
+import {
+  Product,
+  ProductStatus,
+  isComboProduct,
+} from "@/core/menu/models/product.model";
+import {
+  buildComboRows,
+  calculateComboPrice,
+  getComboParts,
+  getQuickComboPicks,
+} from "@/core/menu/models/combo.model";
+import { useMenuStore } from "@/presentation/restaurant-menu/store/useMenuStore";
 import { getProductOptionAvailableQuantity } from "@/core/menu/models/product-optionl.model";
 import {
   buildModifierRows,
@@ -48,6 +59,8 @@ export function useMenuCart() {
   const replacingDetail = useReplaceOrderDetailStore((state) => state.detail);
   const cartDetails = useNewOrderStore((state) => state.details);
   const cartOrderType = useNewOrderStore((state) => state.orderType);
+  const cartType = useNewOrderStore((state) => state.cartType);
+  const menuProducts = useMenuStore((state) => state.products);
 
   const { settings } = useRestaurantSettings();
   // With the setting off, the server rejects anything beyond the stock left.
@@ -106,6 +119,15 @@ export function useMenuCart() {
     }
     return { count, total, countByProduct, countByOption };
   }, [lines]);
+
+  /**
+   * Combos go to orders only: not to direct sales (plans/combos.md decision
+   * 19) and not as the replacement of an order line.
+   */
+  const allowsCombos =
+    mode === "order" ||
+    mode === "edit" ||
+    (mode === "cart" && cartType !== "sale");
 
   /** Order type a new line starts with. */
   const defaultOrderType = order ? order.type : cartOrderType;
@@ -193,6 +215,7 @@ export function useMenuCart() {
    */
   const getQuickAddOption = (product: Product) => {
     if (mode !== "cart" && mode !== "edit" && mode !== "sale") return null;
+    if (isComboProduct(product)) return null;
     if (product.status !== ProductStatus.AVAILABLE) return null;
     const activeOptions = product.options.filter((option) => option.isActive);
     if (activeOptions.length !== 1) return null;
@@ -217,8 +240,38 @@ export function useMenuCart() {
     return option;
   };
 
+  /** The picks of a combo one tap would add, or null (decision 11). */
+  const getQuickCombo = (product: Product) => {
+    if (!isComboProduct(product) || !allowsCombos) return null;
+    if (mode !== "cart" && mode !== "edit") return null;
+    if (product.status !== ProductStatus.AVAILABLE) return null;
+    const option =
+      product.options.find((o) => o.isActive) ?? product.options[0];
+    if (!option) return null;
+    const picks = getQuickComboPicks(product, menuProducts, blocksWithoutStock);
+    return picks ? { option, picks } : null;
+  };
+
+  const quickAddCombo = (product: Product) => {
+    const combo = getQuickCombo(product);
+    if (!combo) return false;
+    const parts = getComboParts(product);
+    return addLine({
+      product,
+      productOption: combo.option,
+      quantity: 1,
+      price: calculateComboPrice(combo.option.price, parts, combo.picks),
+      description: "",
+      tagIds: [],
+      typeOrderDetail: defaultOrderType,
+      modifiers: buildComboRows(parts, combo.picks, menuProducts),
+      combo: { picks: combo.picks },
+    });
+  };
+
   /** Adds one unit in one tap. Returns false when the product needs its screen. */
   const quickAdd = (product: Product) => {
+    if (isComboProduct(product)) return quickAddCombo(product);
     const option = getQuickAddOption(product);
     if (!option) return false;
 
@@ -266,7 +319,11 @@ export function useMenuCart() {
     countByProduct: summary.countByProduct,
     defaultOrderType,
     addLine,
-    canQuickAdd: (product: Product) => getQuickAddOption(product) !== null,
+    canQuickAdd: (product: Product) =>
+      isComboProduct(product)
+        ? getQuickCombo(product) !== null
+        : getQuickAddOption(product) !== null,
+    allowsCombos,
     quickAdd,
     editableLines,
   };

@@ -73,8 +73,10 @@ export default function EditBillScreen() {
 
   // All non-cancelled order details that can be part of the bill.
   const editableDetails = useMemo(() => {
+    // Combo products are billed through their combo.
     return (order?.details || []).filter(
-      (detail) => detail.status !== OrderDetailStatus.CANCELLED,
+      (detail) =>
+        detail.status !== OrderDetailStatus.CANCELLED && !detail.parentDetailId,
     );
   }, [order?.details]);
 

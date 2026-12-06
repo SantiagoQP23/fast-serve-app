@@ -39,9 +39,11 @@ interface SelectedDetails {
   };
 }
 
+// Combo products are billed through their combo (plans/combos.md).
 const getDetailsToPay = (details: OrderDetail[]) =>
   details.filter(
     (detail) =>
+      !detail.parentDetailId &&
       getUnbilledQty(detail) > 0 &&
       detail.status !== OrderDetailStatus.CANCELLED,
   );

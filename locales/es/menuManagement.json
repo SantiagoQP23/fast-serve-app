@@ -272,7 +272,11 @@
       "details": "Detalles",
       "stock": "Stock"
     },
-    "properties": "Propiedades"
+    "properties": "Propiedades",
+    "type": {
+      "PRODUCT": "Producto",
+      "COMBO": "Combo"
+    }
   },
   "loading": "Cargando...",
   "loadError": "Error al cargar el menú",
@@ -511,5 +515,30 @@
       "comes": "Viene: {{names}}"
     },
     "canRemove": "Se puede quitar"
+  },
+  "combo": {
+    "contents": "Contenido",
+    "empty": "Agrega los productos que trae el combo.",
+    "choice": "Elección",
+    "removePart": "Quitar",
+    "choiceName": "Nombre",
+    "choiceNamePlaceholder": "Cócteles",
+    "howMany": "Cuántos elige el cliente",
+    "pickProducts": "Elegir productos",
+    "addFixed": "Agregar producto fijo",
+    "addChoice": "Agregar elección",
+    "regular": "Por separado: {{regular}}",
+    "regularWithSavings": "Por separado: {{regular}} · Ahorro {{savings}}",
+    "priceDelta": "Recargo (+)",
+    "isDefault": "Predeterminado",
+    "removeProduct": "Quitar del combo",
+    "searchProducts": "Buscar producto",
+    "noProducts": "No hay productos",
+    "usePicked_one": "Usar {{count}} producto",
+    "usePicked_other": "Usar {{count}} productos",
+    "missingProduct": "Producto que ya no está en el menú",
+    "choiceSummary": "Elige {{count}} · {{part}}",
+    "saved": "Combo guardado",
+    "saveError": "No se pudo guardar el combo"
   }
 }

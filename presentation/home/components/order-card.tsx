@@ -34,12 +34,18 @@ export default function OrderCard({ order }: OrderCardProps) {
 
   // Calculate delivery progress - handle missing details
   const hasDetails = order.details && order.details.length > 0;
-  const totalItems = hasDetails
-    ? order.details.reduce((sum, detail) => sum + detail.quantity, 0)
-    : 0;
-  const deliveredItems = hasDetails
-    ? order.details.reduce((sum, detail) => sum + detail.qtyDelivered, 0)
-    : 0;
+  // A combo counts once, through its own line (its products have parents).
+  const countedDetails = hasDetails
+    ? order.details.filter((detail) => !detail.parentDetailId)
+    : [];
+  const totalItems = countedDetails.reduce(
+    (sum, detail) => sum + detail.quantity,
+    0,
+  );
+  const deliveredItems = countedDetails.reduce(
+    (sum, detail) => sum + detail.qtyDelivered,
+    0,
+  );
   const deliveryProgress = totalItems > 0 ? deliveredItems / totalItems : 0;
 
   // Get relative time

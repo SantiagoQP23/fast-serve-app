@@ -93,7 +93,9 @@ export default function OrderConfirmationScreen() {
           <ThemedView
             style={tw` w-full bg-surface p-4 rounded-3xl gap-2`}
           >
-            {order.details.map((item, index) => (
+            {order.details
+              .filter((item) => !item.parentDetailId)
+              .map((item, index) => (
               <ThemedView
                 style={tw`flex-row justify-between items-center bg-transparent `}
                 key={item.id}

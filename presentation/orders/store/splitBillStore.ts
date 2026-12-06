@@ -164,9 +164,11 @@ export const getPersonTotal = (
   );
 
 /** Order lines that can still go on a bill. */
+/** Combo products are billed through their combo (plans/combos.md). */
 export const getSplittableDetails = (details: OrderDetail[] = []) =>
   details.filter(
     (detail) =>
+      !detail.parentDetailId &&
       detail.status !== OrderDetailStatus.CANCELLED &&
       getUnbilledQty(detail) > 0,
   );

@@ -17,5 +17,7 @@ export interface TicketItem {
   productionAreaId?: number | null;
   productionAreaName?: string | null;
   orderDetailId: string;
+  /** Products inside a combo: the combo's name, printed above them. */
+  comboName?: string | null;
   orderDetail?: OrderDetail;
 }

@@ -198,6 +198,11 @@ export default function TicketCard({
             <ThemedView style={tw`gap-2`}>
               {group.items.map((item, idx) => (
                 <ThemedView key={`${item.id}-${idx}`} style={tw`gap-1`}>
+                  {item.comboName ? (
+                    <ThemedText type="small" style={tw`text-gray-500`}>
+                      {item.comboName}
+                    </ThemedText>
+                  ) : null}
                   <ThemedView style={tw`flex-row items-start gap-2`}>
                     <ThemedText
                       type="small"

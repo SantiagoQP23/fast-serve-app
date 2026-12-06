@@ -272,7 +272,11 @@
       "details": "Details",
       "stock": "Stock"
     },
-    "properties": "Properties"
+    "properties": "Properties",
+    "type": {
+      "PRODUCT": "Product",
+      "COMBO": "Combo"
+    }
   },
   "loading": "Loading...",
   "loadError": "Failed to load the menu",
@@ -511,5 +515,30 @@
       "comes": "Comes with: {{names}}"
     },
     "canRemove": "Can be removed"
+  },
+  "combo": {
+    "contents": "Contents",
+    "empty": "Add the products the combo comes with.",
+    "choice": "Choice",
+    "removePart": "Remove",
+    "choiceName": "Name",
+    "choiceNamePlaceholder": "Cocktails",
+    "howMany": "How many the customer picks",
+    "pickProducts": "Pick products",
+    "addFixed": "Add fixed product",
+    "addChoice": "Add choice",
+    "regular": "Separately: {{regular}}",
+    "regularWithSavings": "Separately: {{regular}} · Saves {{savings}}",
+    "priceDelta": "Upcharge (+)",
+    "isDefault": "Default",
+    "removeProduct": "Remove from combo",
+    "searchProducts": "Search product",
+    "noProducts": "No products",
+    "usePicked_one": "Use {{count}} product",
+    "usePicked_other": "Use {{count}} products",
+    "missingProduct": "Product no longer on the menu",
+    "choiceSummary": "Pick {{count}} · {{part}}",
+    "saved": "Combo saved",
+    "saveError": "Couldn't save the combo"
   }
 }

@@ -1,3 +1,4 @@
+import { isComboProduct } from "@/core/menu/models/product.model";
 import { ThemedText } from "@/presentation/theme/components/themed-text";
 import { ThemedView } from "@/presentation/theme/components/themed-view";
 import tw from "@/presentation/theme/lib/tailwind";
@@ -656,11 +657,16 @@ export default function EditOrderDetailScreen() {
                     },
                   ]
                 : []),
-              {
-                icon: "arrow-left-right",
-                label: t("orders:detailActions.replaceItem"),
-                onPress: handleReplaceProduct,
-              },
+              // Combos aren't swapped: cancel it and add another.
+              ...(isComboProduct(orderDetail.product)
+                ? []
+                : [
+                    {
+                      icon: "arrow-left-right" as const,
+                      label: t("orders:detailActions.replaceItem"),
+                      onPress: handleReplaceProduct,
+                    },
+                  ]),
               ...(isAdmin && canChangePrice
                 ? [
                     {

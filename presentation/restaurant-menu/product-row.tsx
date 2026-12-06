@@ -1,4 +1,10 @@
-import { Product, ProductStatus } from "@/core/menu/models/product.model";
+import {
+  Product,
+  ProductStatus,
+  isComboProduct,
+} from "@/core/menu/models/product.model";
+import { isComboAvailable } from "@/core/menu/models/combo.model";
+import { useMenuStore } from "@/presentation/restaurant-menu/store/useMenuStore";
 import {
   getProductOptionAvailableQuantity,
   getProductOptionStockLevel,
@@ -88,6 +94,8 @@ export default function ProductRow({
   const activeOptions = product.options.filter((option) => option.isActive);
   const singleOption = activeOptions.length === 1 ? activeOptions[0] : null;
   const isUnavailable = product.status !== ProductStatus.AVAILABLE;
+  const menuProducts = useMenuStore((state) => state.products);
+  const isCombo = isComboProduct(product);
 
   // Single variant: show its remaining units. Several variants: only flag
   // the product when every tracked variant has run out.
@@ -115,6 +123,12 @@ export default function ProductRow({
     ) {
       stock = { level: "out", text: t("menu:product.stock.out") };
     }
+  }
+
+  // A combo whose parts can't be filled is sold out (plans/combos.md
+  // decision 12); the server checks stock again when it's sent.
+  if (isCombo && !stock && !isComboAvailable(product, menuProducts, false)) {
+    stock = { level: "out", text: t("menu:product.stock.out") };
   }
 
   const prices = activeOptions.map((option) => option.price);

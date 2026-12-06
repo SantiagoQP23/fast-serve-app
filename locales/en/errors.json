@@ -247,6 +247,12 @@
     "FINANCIAL_CASH_MOVEMENT_CANNOT_CANCEL": "This movement can't be undone",
     "FINANCIAL_TRANSACTION_FORBIDDEN": "Only an admin can do this",
     "FINANCIAL_CASH_SESSION_CHANGED": "The register changed, try again",
-    "FINANCIAL_CASH_SESSION_INVALID_ASSIGNEE": "That person can't take the register"
+    "FINANCIAL_CASH_SESSION_INVALID_ASSIGNEE": "That person can't take the register",
+    "ORDER_COMBO_PICKS_REQUIRED": "Pick the combo's products. If you already did, update the app",
+    "ORDER_COMBO_ITEM_LOCKED": "A combo's products are changed from the combo",
+    "ORDER_COMBO_NOT_SUPPORTED": "Combos can't be used here",
+    "MENU_COMBO_INVALID_PARTS": "The combo's contents aren't valid: check every part has products and no other combo",
+    "MENU_PRODUCT_NOT_COMBO": "This product isn't a combo",
+    "MENU_PRODUCT_IN_COMBO": "This product is in a combo. Take it out of the combo first"
   }
 }

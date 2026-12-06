@@ -5,6 +5,7 @@ import {
 import { NewOrderState } from "../store/newOrderStore";
 import { OrderType } from "@/core/orders/enums/order-type.enum";
 import { lineCustomization } from "@/core/menu/models/customization.model";
+import { toComboPayload } from "@/core/menu/models/combo.model";
 
 export const mapStoreToCreateOrderDto = (
   state: NewOrderState,
@@ -22,6 +23,7 @@ export const mapStoreToCreateOrderDto = (
         typeOrderDetail: detail.typeOrderDetail || OrderType.IN_PLACE,
         tagIds: detail.tagIds,
         customization: lineCustomization(detail),
+        ...(detail.combo && { combo: toComboPayload(detail.combo) }),
       };
       return orderDetail;
     }),

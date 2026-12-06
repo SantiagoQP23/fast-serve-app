@@ -1,3 +1,4 @@
+import { toComboPayload } from "@/core/menu/models/combo.model";
 import Animated from "react-native-reanimated";
 
 import { ThemedText } from "@/presentation/theme/components/themed-text";
@@ -225,6 +226,7 @@ export default function CartPanel({ embedded = false }: CartPanelProps) {
       typeOrderDetail: item.typeOrderDetail,
       tagIds: item.tagIds,
       customization: lineCustomization(item),
+      ...(item.combo && { combo: toComboPayload(item.combo) }),
     }));
 
     addOrderDetails(
@@ -364,11 +366,13 @@ export default function CartPanel({ embedded = false }: CartPanelProps) {
     ...(isOrderCart
       ? [{ kind: "note" } as const, { kind: "productsHeader" } as const]
       : []),
-    ...details.map((detail, index): CartRow => ({
-      kind: "item",
-      detail,
-      key: `${index}`,
-    })),
+    ...details.map(
+      (detail, index): CartRow => ({
+        kind: "item",
+        detail,
+        key: `${index}`,
+      }),
+    ),
   ];
 
   const productsFooter = !embedded ? (

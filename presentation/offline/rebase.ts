@@ -29,6 +29,49 @@ import {
  * to the base still show while this phone's actions wait.
  */
 
+/**
+ * The lines as the phone shows them before the server has them: the line,
+ * and for a combo the line of each product inside it (their ids come with
+ * the picks, see withComboPickIds). Null when a product isn't on the menu.
+ */
+export const buildQueuedDetails = (
+  item: CreateOrderDetailDto | OrderDetailBatchItemDto,
+  id: string,
+): OrderDetail[] | null => {
+  const parent = buildQueuedDetail(item, id);
+  if (!parent) return null;
+  const picks = item.combo?.picks ?? [];
+  if (!picks.length) return [parent];
+  const { products } = useMenuStore.getState();
+  const user = useAuthStore.getState().user;
+  const children: OrderDetail[] = [];
+  for (const pick of picks) {
+    const product = products.find((p) =>
+      p.options?.some((option) => option.id === pick.productOptionId),
+    );
+    if (!product || !pick.id) return null;
+    children.push(
+      buildLocalDetail(
+        {
+          id: pick.id,
+          product,
+          productOption: product.options.find(
+            (option) => option.id === pick.productOptionId,
+          ),
+          quantity: pick.quantity * item.quantity,
+          price: 0,
+          description: pick.description,
+          typeOrderDetail: item.typeOrderDetail,
+          modifiers: rowsFromPayload(pick.customization),
+          parentDetailId: id,
+        },
+        user,
+      ),
+    );
+  }
+  return [parent, ...children];
+};
+
 /** A line as the phone shows it before the server has it. */
 export const buildQueuedDetail = (
   item: CreateOrderDetailDto | OrderDetailBatchItemDto,
@@ -60,9 +103,9 @@ export const buildQueuedDetail = (
 const newDetails = (
   items: (OrderDetailBatchItemDto & { id?: string })[],
 ): OrderDetail[] =>
-  items
-    .map((item) => (item.id ? buildQueuedDetail(item, item.id) : null))
-    .filter((detail): detail is OrderDetail => !!detail);
+  items.flatMap((item) =>
+    item.id ? (buildQueuedDetails(item, item.id) ?? []) : [],
+  );
 
 /**
  * Applies one queued action to an order. Every action is safe to apply to

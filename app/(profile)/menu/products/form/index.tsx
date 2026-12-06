@@ -35,7 +35,12 @@ import Select from "@/presentation/theme/components/select";
 import tw from "@/presentation/theme/lib/tailwind";
 import { typography } from "@/constants/theme";
 import type { ProductOption } from "@/core/menu/models/product-optionl.model";
-import type { Product } from "@/core/menu/models/product.model";
+import { ProductType, type Product } from "@/core/menu/models/product.model";
+import ComboContentsEditor, {
+  isComboDraftValid,
+  toSaveComboParts,
+  type ComboDraftPart,
+} from "@/presentation/menu-management/components/combo-contents-editor";
 import CopyVariantsSheet, {
   type VariantSetOption,
 } from "@/presentation/menu-management/components/copy-variants-sheet";
@@ -68,9 +73,9 @@ const buildProductSchema = (t: (key: string) => string) =>
           t("products.validations.priceInvalid"),
         ),
       categoryId: z.string().min(1, t("products.validations.categoryRequired")),
-      productionAreaId: z
-        .string()
-        .min(1, t("products.validations.productionAreaRequired")),
+      // Required for products; a combo's products go to their own areas.
+      productionAreaId: z.string(),
+      type: z.enum(["PRODUCT", "COMBO"]),
       isPublic: z.boolean(),
       pricingMode: z.enum(["unique", "variants"]),
       options: z.array(
@@ -89,6 +94,13 @@ const buildProductSchema = (t: (key: string) => string) =>
       ),
     })
     .superRefine((data, ctx) => {
+      if (data.type === "PRODUCT" && !data.productionAreaId) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["productionAreaId"],
+          message: t("products.validations.productionAreaRequired"),
+        });
+      }
       if (data.pricingMode === "unique" && Number(data.price) < 0.25) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -145,6 +157,8 @@ export default function MenuProductFormScreen() {
     productionAreaId?: string;
     isPublic?: string;
     options?: string;
+    /** "COMBO" opens the form on a new combo. */
+    type?: string;
   }>();
 
   const isEditing = !!params.productId;
@@ -210,14 +224,20 @@ export default function MenuProductFormScreen() {
       isPublic: params.isPublic !== "false",
       pricingMode: initialOptions.length > 0 ? "variants" : "unique",
       options: initialOptions,
+      type: params.type === "COMBO" ? "COMBO" : "PRODUCT",
     },
   });
+  // What a new combo is made of (plans/combos.md decision 20).
+  const [comboParts, setComboParts] = useState<ComboDraftPart[]>([]);
 
   const { fields, append, replace, update } = useFieldArray({
     control,
     name: "options",
   });
   const pricingMode = useWatch({ control, name: "pricingMode" });
+  const productType = useWatch({ control, name: "type" });
+  const isCombo = productType === "COMBO";
+  const priceValue = useWatch({ control, name: "price" });
   const categoryId = useWatch({ control, name: "categoryId" });
 
   useEffect(() => {
@@ -365,15 +385,22 @@ export default function MenuProductFormScreen() {
   };
 
   const onSubmit = async (data: ProductFormData, addAnother = false) => {
+    const combo = !isEditing && data.type === "COMBO";
     const hasVariants =
-      data.pricingMode === "variants" && data.options.length > 0;
+      !combo && data.pricingMode === "variants" && data.options.length > 0;
 
     const payload = {
       name: data.name.trim(),
       description: data.description?.trim() || undefined,
       price: Number(data.price),
       categoryId: data.categoryId,
-      productionAreaId: Number(data.productionAreaId),
+      productionAreaId: data.productionAreaId
+        ? Number(data.productionAreaId)
+        : undefined,
+      ...(combo && {
+        type: ProductType.COMBO,
+        comboParts: toSaveComboParts(comboParts),
+      }),
       hasVariants,
       trackStock: hasVariants ? undefined : false,
       quantity: hasVariants ? undefined : 0,
@@ -395,13 +422,15 @@ export default function MenuProductFormScreen() {
       });
     } else {
       await createProduct.mutateAsync(payload);
-      setLastProductionAreaId(payload.productionAreaId);
+      if (payload.productionAreaId)
+        setLastProductionAreaId(payload.productionAreaId);
       reportOnboardingStep(OnboardingStep.MENU);
     }
 
     if (addAnother) {
       // Keep category, area, price type and variants for the next product.
       setCreatedNames((names) => [...names, payload.name]);
+      setComboParts([]);
       reset({
         ...data,
         name: "",
@@ -455,7 +484,9 @@ export default function MenuProductFormScreen() {
   const isCreateDisabled =
     isSubmitting ||
     createProduct.isPending ||
-    (pricingMode === "variants" && fields.length === 0);
+    (isCombo
+      ? !isComboDraftValid(comboParts)
+      : pricingMode === "variants" && fields.length === 0);
 
   return (
     <KeyboardAvoidingView
@@ -515,6 +546,26 @@ export default function MenuProductFormScreen() {
           )}
 
           <ThemedView style={tw`gap-6`}>
+            {!isEditing && (
+              <Controller
+                control={control}
+                name="type"
+                render={({ field: { value, onChange } }) => (
+                  <ButtonGroup
+                    options={[
+                      { label: t("products.type.PRODUCT"), value: "PRODUCT" },
+                      { label: t("products.type.COMBO"), value: "COMBO" },
+                    ]}
+                    selected={value}
+                    onChange={(next: string) => {
+                      animateLayout();
+                      onChange(next);
+                      if (next === "COMBO") setValue("pricingMode", "unique");
+                    }}
+                  />
+                )}
+              />
+            )}
             <ThemedView style={tw`gap-4`}>
               <Controller
                 control={control}
@@ -605,26 +656,28 @@ export default function MenuProductFormScreen() {
                   </ThemedText>
                 )}
 
-                <Controller
-                  control={control}
-                  name="productionAreaId"
-                  render={({ field: { value, onChange } }) => (
-                    <Select
-                      label={t("products.fields.productionArea")}
-                      options={productionAreaOptions}
-                      value={value}
-                      onChange={(v) => {
-                        areaChosenRef.current = true;
-                        onChange(String(v));
-                      }}
-                      headerAction={{
-                        label: t("productionAreas:newArea"),
-                        onPress: handleCreateProductionArea,
-                      }}
-                    />
-                  )}
-                />
-                {errors.productionAreaId && (
+                {!isCombo && (
+                  <Controller
+                    control={control}
+                    name="productionAreaId"
+                    render={({ field: { value, onChange } }) => (
+                      <Select
+                        label={t("products.fields.productionArea")}
+                        options={productionAreaOptions}
+                        value={value}
+                        onChange={(v) => {
+                          areaChosenRef.current = true;
+                          onChange(String(v));
+                        }}
+                        headerAction={{
+                          label: t("productionAreas:newArea"),
+                          onPress: handleCreateProductionArea,
+                        }}
+                      />
+                    )}
+                  />
+                )}
+                {!isCombo && errors.productionAreaId && (
                   <ThemedText type="small" style={tw`text-red-500 -mt-2 ml-2`}>
                     {errors.productionAreaId.message}
                   </ThemedText>
@@ -636,27 +689,29 @@ export default function MenuProductFormScreen() {
 
             {!isEditing && (
               <ThemedView style={tw`gap-4`}>
-                <ThemedView style={tw`gap-2`}>
-                  <ThemedText type="small" style={tw`ml-2`}>
-                    {t("products.fields.pricingMode")}
-                  </ThemedText>
-                  <Controller
-                    control={control}
-                    name="pricingMode"
-                    render={({ field: { value, onChange } }) => (
-                      <ButtonGroup
-                        options={pricingModeOptions}
-                        selected={value}
-                        onChange={(mode) => {
-                          animateLayout();
-                          onChange(mode);
-                        }}
-                      />
-                    )}
-                  />
-                </ThemedView>
+                {!isCombo && (
+                  <ThemedView style={tw`gap-2`}>
+                    <ThemedText type="small" style={tw`ml-2`}>
+                      {t("products.fields.pricingMode")}
+                    </ThemedText>
+                    <Controller
+                      control={control}
+                      name="pricingMode"
+                      render={({ field: { value, onChange } }) => (
+                        <ButtonGroup
+                          options={pricingModeOptions}
+                          selected={value}
+                          onChange={(mode) => {
+                            animateLayout();
+                            onChange(mode);
+                          }}
+                        />
+                      )}
+                    />
+                  </ThemedView>
+                )}
 
-                {pricingMode === "unique" ? (
+                {isCombo || pricingMode === "unique" ? (
                   <Controller
                     control={control}
                     name="price"
@@ -780,6 +835,15 @@ export default function MenuProductFormScreen() {
                   </ThemedView>
                 )}
               </ThemedView>
+            )}
+
+            {!isEditing && isCombo && (
+              <ComboContentsEditor
+                parts={comboParts}
+                onChange={setComboParts}
+                products={products}
+                comboPrice={Number(priceValue) || 0}
+              />
             )}
           </ThemedView>
         </ScrollView>

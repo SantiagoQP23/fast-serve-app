@@ -45,6 +45,8 @@ export interface LocalDetailInput {
   tagIds?: string[];
   typeOrderDetail?: OrderType;
   modifiers?: OrderDetailModifier[];
+  /** Products inside a combo: the combo's line. */
+  parentDetailId?: string;
 }
 
 export const buildLocalDetail = (
@@ -75,14 +77,73 @@ export const buildLocalDetail = (
     createdBy: user,
     typeOrderDetail: input.typeOrderDetail ?? OrderType.IN_PLACE,
     modifiers: input.modifiers ?? [],
+    ...(input.parentDetailId && { parentDetailId: input.parentDetailId }),
   };
+};
+
+const STATUS_RANK: Record<OrderDetailStatus, number> = {
+  [OrderDetailStatus.PENDING]: 0,
+  [OrderDetailStatus.IN_PROGRESS]: 1,
+  [OrderDetailStatus.READY]: 2,
+  [OrderDetailStatus.DELIVERED]: 3,
+  [OrderDetailStatus.CANCELLED]: 4,
+};
+
+/**
+ * A combo line's status and delivered count follow its products, like the
+ * server's syncComboParents (plans/combos.md decision 14).
+ */
+const syncComboParents = (details: OrderDetail[]): OrderDetail[] => {
+  const childrenOf = new Map<string, OrderDetail[]>();
+  for (const detail of details) {
+    if (!detail.parentDetailId || detail.status === OrderDetailStatus.CANCELLED)
+      continue;
+    const list = childrenOf.get(detail.parentDetailId) ?? [];
+    list.push(detail);
+    childrenOf.set(detail.parentDetailId, list);
+  }
+  if (!childrenOf.size) return details;
+  return details.map((detail) => {
+    const own = childrenOf.get(detail.id);
+    if (!own?.length || detail.status === OrderDetailStatus.CANCELLED)
+      return detail;
+    const ranks = own.map((child) => STATUS_RANK[child.status] ?? 0);
+    const lowest = Math.min(...ranks);
+    const status =
+      lowest >= STATUS_RANK[OrderDetailStatus.DELIVERED]
+        ? OrderDetailStatus.DELIVERED
+        : lowest >= STATUS_RANK[OrderDetailStatus.READY]
+          ? OrderDetailStatus.READY
+          : ranks.some((rank) => rank > 0)
+            ? OrderDetailStatus.IN_PROGRESS
+            : OrderDetailStatus.PENDING;
+    const whole = (count: (child: OrderDetail) => number) =>
+      Math.min(
+        detail.quantity,
+        ...own.map((child) =>
+          Math.floor((count(child) * detail.quantity) / child.quantity + 1e-9),
+        ),
+      );
+    const qtyDelivered = whole((child) => child.qtyDelivered);
+    const readyQuantity = whole((child) =>
+      Math.max(child.readyQuantity ?? 0, child.qtyDelivered),
+    );
+    if (
+      status === detail.status &&
+      qtyDelivered === detail.qtyDelivered &&
+      readyQuantity === detail.readyQuantity
+    )
+      return detail;
+    return { ...detail, status, qtyDelivered, readyQuantity };
+  });
 };
 
 const isCounted = (detail: OrderDetail) =>
   detail.isActive !== false && detail.status !== OrderDetailStatus.CANCELLED;
 
 /** Recomputes the total and a plausible status after the items changed. */
-export const withDetails = (order: Order, details: OrderDetail[]): Order => {
+export const withDetails = (order: Order, items: OrderDetail[]): Order => {
+  const details = syncComboParents(items);
   const counted = details.filter(isCounted);
   const total = counted.reduce((acc, d) => acc + Number(d.amount), 0);
   const allDelivered =
@@ -147,6 +208,55 @@ export const addLocalDetails = (order: Order, details: OrderDetail[]) => {
 export const applyLocalDetailUpdate = (
   order: Order,
   dto: UpdateOrderDetailDto | UpdateOrderDetailsDto["details"][number],
+): Order => {
+  const parent = order.details.find((detail) => detail.id === dto.id);
+  const hasChildren =
+    !!parent &&
+    order.details.some((detail) => detail.parentDetailId === parent.id);
+  const updated = updateDetailsLocally(order, dto);
+  if (!parent || !hasChildren) return updated;
+  return cascadeToComboChildren(updated, parent, dto);
+};
+
+/**
+ * A change to a combo line reaches the products inside it: quantity and
+ * delivered units in proportion, the order type and a cancel as they are
+ * (the server's applyComboUpdate).
+ */
+const cascadeToComboChildren = (
+  order: Order,
+  before: OrderDetail,
+  dto: UpdateOrderDetailDto | UpdateOrderDetailsDto["details"][number],
+): Order =>
+  withDetails(
+    order,
+    order.details.map((child) => {
+      if (child.parentDetailId !== before.id) return child;
+      if (child.status === OrderDetailStatus.CANCELLED) return child;
+      const perCombo = before.quantity ? child.quantity / before.quantity : 1;
+      const next: OrderDetail = { ...child };
+      if (dto.quantity !== undefined)
+        next.quantity = Math.round(perCombo * dto.quantity);
+      if (dto.qtyDelivered !== undefined)
+        next.qtyDelivered = Math.min(
+          Math.round(perCombo * dto.qtyDelivered),
+          next.quantity,
+        );
+      if ("typeOrderDetail" in dto && dto.typeOrderDetail)
+        next.typeOrderDetail = dto.typeOrderDetail;
+      if (dto.status !== undefined) next.status = dto.status;
+      else if (next.qtyDelivered >= next.quantity)
+        next.status = OrderDetailStatus.DELIVERED;
+      else if (child.status === OrderDetailStatus.DELIVERED)
+        next.status = OrderDetailStatus.PENDING;
+      next.updatedAt = new Date().toISOString();
+      return next;
+    }),
+  );
+
+const updateDetailsLocally = (
+  order: Order,
+  dto: UpdateOrderDetailDto | UpdateOrderDetailsDto["details"][number],
 ): Order =>
   withDetails(
     order,
@@ -192,11 +302,12 @@ export const applyLocalDetailUpdate = (
     }),
   );
 
+/** Cancels the line, and the products inside it when it's a combo. */
 export const applyLocalDetailRemoval = (order: Order, detailId: string) =>
   withDetails(
     order,
     order.details.map((detail) =>
-      detail.id === detailId
+      detail.id === detailId || detail.parentDetailId === detailId
         ? { ...detail, status: OrderDetailStatus.CANCELLED }
         : detail,
     ),

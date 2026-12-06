@@ -40,16 +40,22 @@ const kitchenModifierText = (
     })
     .join("");
 
-/** Receipt lines: only customizations that changed the price, indented. */
+/**
+ * Receipt lines: customizations that changed the price, and a combo's
+ * products (priced only when they had an upcharge), indented.
+ */
 const receiptModifierText = (
   rows: OrderDetailModifier[] | null | undefined,
   without = "-",
 ): string =>
   sortedRows(rows)
-    .filter((row) => Number(row.priceDelta) !== 0)
+    .filter((row) => row.kind === "COMBO_ITEM" || Number(row.priceDelta) !== 0)
     .map((row) => {
       const [line] = formatModifierLines([row], { without });
-      const delta = Number(row.priceDelta);
+      const delta =
+        Number(row.priceDelta) *
+        (row.kind === "COMBO_ITEM" ? Number(row.quantity ?? 1) : 1);
+      if (!delta) return `[L]   ${line}\n`;
       return `[L]   ${line}[R]${delta < 0 ? "-" : "+"}$${Math.abs(delta).toFixed(2)}\n`;
     })
     .join("");
@@ -105,6 +111,8 @@ export class ThermalPrinterService {
     translations: Record<string, string>,
   ): Promise<void> => {
     const detailsText = order.details
+      // Combo products show as the combo's picks, not as $0 lines.
+      .filter((detail) => !detail.parentDetailId)
       .map((detail) => {
         const lineTotal = (detail.quantity * detail.price).toFixed(2);
         let extra = "";
@@ -184,7 +192,8 @@ export class ThermalPrinterService {
       .filter(
         (d) =>
           d.status !== OrderDetailStatus.CANCELLED &&
-          d.status !== OrderDetailStatus.DELIVERED,
+          d.status !== OrderDetailStatus.DELIVERED &&
+          !d.product?.comboParts?.length,
       )
       .map((detail) => {
         let extra = "";
@@ -318,7 +327,9 @@ export class ThermalPrinterService {
           ? `${translations.itemAction(item.action)} `
           : "";
 
-        return `[L]${actionPrefix}${qtyPrefix}${item.quantity} - ${item.productName}${extra}`;
+        const comboLine = item.comboName ? `[L]${item.comboName}\n` : "";
+
+        return `${comboLine}[L]${actionPrefix}${qtyPrefix}${item.quantity} - ${item.productName}${extra}`;
       })
       .join("");
 

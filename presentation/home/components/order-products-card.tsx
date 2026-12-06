@@ -40,12 +40,18 @@ export default function OrderProductsCard({ order }: OrderProductsCardProps) {
 
   // Calculate delivery progress - handle missing details
   const hasDetails = order.details && order.details.length > 0;
-  const totalItems = hasDetails
-    ? order.details.reduce((sum, detail) => sum + detail.quantity, 0)
-    : 0;
-  const deliveredItems = hasDetails
-    ? order.details.reduce((sum, detail) => sum + detail.qtyDelivered, 0)
-    : 0;
+  // A combo counts once, through its own line (its products have parents).
+  const countedDetails = hasDetails
+    ? order.details.filter((detail) => !detail.parentDetailId)
+    : [];
+  const totalItems = countedDetails.reduce(
+    (sum, detail) => sum + detail.quantity,
+    0,
+  );
+  const deliveredItems = countedDetails.reduce(
+    (sum, detail) => sum + detail.qtyDelivered,
+    0,
+  );
   const deliveryProgress = totalItems > 0 ? deliveredItems / totalItems : 0;
 
   const deliverableDetails = hasDetails
@@ -57,12 +63,19 @@ export default function OrderProductsCard({ order }: OrderProductsCardProps) {
     : [];
   const allDelivered = hasDetails && deliverableDetails.length === 0;
   const pendingDetails = hasDetails
-    ? order.details.filter(
+    ? countedDetails.filter(
         (detail) =>
           detail.quantity !== detail.qtyDelivered &&
           detail.status !== OrderDetailStatus.CANCELLED,
       )
     : [];
+
+  const comboChildrenOf = (detailId: string) => {
+    const children = (order.details ?? []).filter(
+      (detail) => detail.parentDetailId === detailId,
+    );
+    return children.length ? children : undefined;
+  };
 
   const handleMarkAllDelivered = () => {
     if (deliverableDetails.length === 0) return;
@@ -151,6 +164,7 @@ export default function OrderProductsCard({ order }: OrderProductsCardProps) {
               <OrderDetailCard
                 key={detail.id}
                 detail={detail}
+                comboChildren={comboChildrenOf(detail.id)}
                 orderId={order.id}
                 orderUserId={order.user?.id || ""}
                 orderType={order.type}

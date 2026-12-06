@@ -112,12 +112,25 @@ export const useMarkOrderDelivered = () => {
 
   const markDelivered = (
     order: Order,
-    detailsToDeliver = order.details.filter(
+    picked = order.details.filter(
       (detail) =>
         detail.status !== OrderDetailStatus.DELIVERED &&
         detail.status !== OrderDetailStatus.CANCELLED,
     ),
   ) => {
+    // A combo is delivered with every product inside it (plans/combos.md).
+    const pickedIds = new Set(picked.map((detail) => detail.id));
+    const detailsToDeliver = [
+      ...picked,
+      ...order.details.filter(
+        (detail) =>
+          !!detail.parentDetailId &&
+          pickedIds.has(detail.parentDetailId) &&
+          !pickedIds.has(detail.id) &&
+          detail.status !== OrderDetailStatus.DELIVERED &&
+          detail.status !== OrderDetailStatus.CANCELLED,
+      ),
+    ];
     if (detailsToDeliver.length === 0) return;
 
     const previousStates = new Map(
@@ -140,7 +153,11 @@ export const useMarkOrderDelivered = () => {
     dismissPendingUndo();
 
     const actionId = ++actionIdRef.current;
-    const count = detailsToDeliver.length;
+    // Products of a delivered combo aren't counted apart.
+    const count = detailsToDeliver.filter(
+      (detail) =>
+        !detail.parentDetailId || !pickedIds.has(detail.parentDetailId),
+    ).length;
     const message =
       count === 1
         ? t("orders:options.itemMarkedDelivered", { count })

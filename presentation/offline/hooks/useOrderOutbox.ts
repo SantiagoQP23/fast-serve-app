@@ -22,7 +22,8 @@ import { useTablesStore } from "@/presentation/tables/hooks/useTablesStore";
 import { useOrdersStore } from "@/presentation/orders/store/useOrdersStore";
 import { usePrintComanda } from "@/presentation/orders/hooks/usePrintComanda";
 import { OutboxEvent, useOutboxStore } from "../store/useOutboxStore";
-import { buildQueuedDetail, rememberBase } from "../rebase";
+import { buildQueuedDetails, rememberBase } from "../rebase";
+import { withComboPickIds } from "@/core/menu/models/combo.model";
 import { printComandaIfServerIsSlow } from "../slow-comanda";
 import { finishCreatingOrder, startCreatingOrder } from "../pending-orders";
 import {
@@ -157,26 +158,30 @@ export const useOrderOutbox = () => {
     });
   };
 
-  const buildDetail = buildQueuedDetail;
+  const buildDetails = buildQueuedDetails;
 
   const productNotAvailable = (onError?: QueueOptions<unknown>["onError"]) =>
     onError?.({ ok: false, msg: t("orders:offline.productNotAvailable") });
 
   const createOrder = async (
-    dto: CreateOrderDto,
+    input: CreateOrderDto,
     options: QueueOptions<Order> = {},
   ) => {
+    // Combo products get their line ids here, so the copy on the phone and
+    // the server's lines match.
+    const dto = { ...input, details: input.details.map(withComboPickIds) };
     const operationId = dto.idempotencyKey ?? generateIdempotencyKey();
     const orderId = generateIdempotencyKey();
     const detailIds = dto.details.map(() => generateIdempotencyKey());
 
-    const details = dto.details.map((item, i) =>
-      buildDetail(item, detailIds[i]),
+    const built = dto.details.map((item, i) =>
+      buildDetails(item, detailIds[i]),
     );
-    if (details.some((detail) => !detail)) {
+    if (built.some((lines) => !lines)) {
       productNotAvailable(options.onError);
       return;
     }
+    const details = built.flat() as OrderDetail[];
 
     // Same cart sent again (double tap, or a tap while the comanda prints):
     // the first one is already creating this order.
@@ -205,7 +210,7 @@ export const useOrderOutbox = () => {
       operationId: string;
       orderId: string;
       detailIds: string[];
-      details: (OrderDetail | null)[];
+      details: OrderDetail[];
     },
   ) => {
     const order = buildLocalOrder({
@@ -217,7 +222,7 @@ export const useOrderOutbox = () => {
         .tables.find((table) => table.id === dto.tableId),
       notes: dto.notes,
       deliveryTime: dto.deliveryTime ? new Date(dto.deliveryTime) : undefined,
-      details: details as OrderDetail[],
+      details,
       user: useAuthStore.getState().user,
     });
 
@@ -251,30 +256,35 @@ export const useOrderOutbox = () => {
   };
 
   const addOrderDetails = async (
-    dto: AddOrderDetailsDto,
+    input: AddOrderDetailsDto,
     options: QueueOptions<UpdateOrderResp> = {},
   ) => {
+    const dto = {
+      ...input,
+      newDetails: input.newDetails.map(withComboPickIds),
+    };
     const order = findOrder(dto.orderId);
     if (!order) return;
     rememberBase(order);
 
     const operationId = generateIdempotencyKey();
     const detailIds = dto.newDetails.map(() => generateIdempotencyKey());
-    const details = dto.newDetails.map((item, i) =>
-      buildDetail(item, detailIds[i]),
+    const built = dto.newDetails.map((item, i) =>
+      buildDetails(item, detailIds[i]),
     );
-    if (details.some((detail) => !detail)) {
+    if (built.some((lines) => !lines)) {
       productNotAvailable(options.onError);
       return;
     }
+    const details = built.flat() as OrderDetail[];
 
-    const updated = addLocalDetails(order, details as OrderDetail[]);
+    const updated = addLocalDetails(order, details);
     saveOrder(updated);
 
     const ticketPrinted = await printComandaFor(
       operationId,
       updated,
-      buildLocalAddTicket(updated, details as OrderDetail[]),
+      buildLocalAddTicket(updated, details),
     );
 
     enqueue({
@@ -300,29 +310,30 @@ export const useOrderOutbox = () => {
   };
 
   const addOrderDetail = async (
-    dto: AddOrderDetailToOrderDto,
+    input: AddOrderDetailToOrderDto,
     options: QueueOptions<UpdateOrderResp> = {},
   ) => {
+    const dto = withComboPickIds(input);
     const order = findOrder(dto.orderId);
     if (!order) return;
     rememberBase(order);
 
     const operationId = generateIdempotencyKey();
     const detailId = generateIdempotencyKey();
-    const detail = buildDetail(dto, detailId);
-    if (!detail) {
+    const lines = buildDetails(dto, detailId);
+    if (!lines) {
       productNotAvailable(options.onError);
       return;
     }
 
-    const updated = addLocalDetails(order, [detail]);
+    const updated = addLocalDetails(order, lines);
     saveOrder(updated);
     useOrdersStore.getState().setActiveOrder(updated);
 
     const ticketPrinted = await printComandaFor(
       operationId,
       updated,
-      buildLocalAddTicket(updated, [detail]),
+      buildLocalAddTicket(updated, lines),
     );
 
     enqueue({

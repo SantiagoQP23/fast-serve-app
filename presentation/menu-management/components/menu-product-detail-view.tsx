@@ -1,3 +1,15 @@
+import {
+  getProductDefaultOption,
+  isComboProduct,
+  type Product,
+} from "@/core/menu/models/product.model";
+import {
+  getComboParts,
+  getComboRegularPrice,
+  isFixedPart,
+  resolveComboItems,
+  type ComboPart,
+} from "@/core/menu/models/combo.model";
 import { useEffect, useRef, useState } from "react";
 import { RefreshControl, ScrollView, Pressable, View } from "react-native";
 import { router } from "expo-router";
@@ -59,6 +71,90 @@ import {
   VariantStockOverlays,
 } from "@/presentation/menu-management/components/variant-stock-section";
 
+/** What a combo is made of, with a way to change it (plans/combos.md). */
+function ComboContentsSummary({
+  product,
+  canManage,
+}: {
+  product: Product;
+  canManage: boolean;
+}) {
+  const { t } = useTranslation("menuManagement");
+  const { products } = useMenu();
+  const parts = getComboParts(product);
+  const price = Number(getProductDefaultOption(product)?.price ?? 0);
+  const regular = getComboRegularPrice(parts, products);
+  const savings = Math.round((regular - price) * 100) / 100;
+  const labelOf = (part: ComboPart) =>
+    resolveComboItems(part, products)
+      .map((entry) => entry.label)
+      .join(", ");
+  return (
+    <ThemedView style={tw`gap-3 mt-4`}>
+      <DetailSectionTitle
+        title={t("combo.contents")}
+        action={
+          canManage && (
+            <Button
+              label={t("edit")}
+              leftIcon="pencil"
+              variant="outline"
+              size="extra-small"
+              onPress={() =>
+                router.push({
+                  pathname: "/(profile)/menu/products/combo",
+                  params: { productId: product.id },
+                })
+              }
+            />
+          )
+        }
+      />
+      <DetailCard style={tw`py-2`}>
+        {parts.length === 0 ? (
+          <ThemedText type="body2" style={tw`text-gray-500 py-3`}>
+            {t("combo.empty")}
+          </ThemedText>
+        ) : (
+          parts.map((part, index) => (
+            <ThemedView
+              key={part.id}
+              style={[
+                tw`py-3 gap-1 bg-transparent`,
+                index < parts.length - 1 && tw`border-b border-divider`,
+              ]}
+            >
+              <ThemedText>
+                {isFixedPart(part)
+                  ? `${part.quantity} × ${labelOf(part)}`
+                  : t("combo.choiceSummary", {
+                      count: part.quantity,
+                      part: part.name || t("combo.choice"),
+                    })}
+              </ThemedText>
+              {!isFixedPart(part) && (
+                <ThemedText type="body2" style={tw`text-gray-500`}>
+                  {labelOf(part)}
+                </ThemedText>
+              )}
+            </ThemedView>
+          ))
+        )}
+      </DetailCard>
+      {regular > 0 && (
+        <ThemedText type="body2" style={tw`text-gray-600`}>
+          {savings > 0
+            ? t("combo.regularWithSavings", {
+                regular: formatCurrency(regular),
+                savings: formatCurrency(savings),
+              })
+            : t("combo.regular", { regular: formatCurrency(regular) })}
+        </ThemedText>
+      )}
+    </ThemedView>
+  );
+}
+
 const openVariant = (
   option: ProductOption,
   { openStockMode = false }: { openStockMode?: boolean } = {},
@@ -118,6 +214,7 @@ export default function MenuProductDetailView({
   const duplicateOptionSheetRef = useRef<DuplicateVariantSheetRef>(null);
 
   const product = products.find((p) => p.id === productId);
+  const isCombo = isComboProduct(product);
   // A product with one variant shows that variant's stock right here,
   // instead of a list of one.
   const activeOptions = product?.options.filter((o) => o.isActive) ?? [];
@@ -679,7 +776,11 @@ export default function MenuProductDetailView({
               actions={stockActions}
             />
           )}
-          {variants}
+          {isCombo ? (
+            <ComboContentsSummary product={product} canManage={canManage} />
+          ) : (
+            variants
+          )}
           {/* Every variant's recipe on one screen, once one uses it. A single
               variant already lists its recipe in its stock cards. */}
           {usesRecipe && !singleOption && (
@@ -687,10 +788,13 @@ export default function MenuProductDetailView({
               <ProductRecipeRow product={product} />
             </ThemedView>
           )}
-          <ProductCustomizationSection
-            product={product}
-            canManage={canManage}
-          />
+          {/* A combo's options live on the products inside it. */}
+          {!isCombo && (
+            <ProductCustomizationSection
+              product={product}
+              canManage={canManage}
+            />
+          )}
           {/* The history is the longest, so it goes last */}
           {singleOption && <VariantStockMovements section={stock} />}
         </ScrollView>

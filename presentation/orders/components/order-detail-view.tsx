@@ -18,6 +18,8 @@ import { useOrderStatus } from "@/presentation/orders/hooks/useOrderStatus";
 import {
   OrderDetail,
   OrderDetailStatus,
+  getComboChildren,
+  isComboChild,
 } from "@/core/orders/models/order-detail.model";
 import OrderDetailCard from "@/presentation/orders/components/order-detail-card";
 import { useOrders } from "@/presentation/orders/hooks/useOrders";
@@ -415,9 +417,17 @@ export default function OrderDetailView({
   // Filter order details into pending and delivered
   // Add defensive check for undefined details
   const hasDetails = order.details && Array.isArray(order.details);
+  // Products inside a combo show under their combo, never on their own.
+  const topDetails = hasDetails
+    ? order.details.filter((detail) => !isComboChild(detail))
+    : [];
+  const childrenOf = (detail: OrderDetail) => {
+    const children = getComboChildren(order.details ?? [], detail.id);
+    return children.length ? children : undefined;
+  };
 
   const pendingDetails = hasDetails
-    ? order.details.filter(
+    ? topDetails.filter(
         (detail) =>
           detail.status === OrderDetailStatus.PENDING ||
           detail.status === OrderDetailStatus.IN_PROGRESS ||
@@ -427,7 +437,7 @@ export default function OrderDetailView({
 
   // A cancelled item lives in its own section even if it was handed out.
   const deliveredDetails = hasDetails
-    ? order.details.filter(
+    ? topDetails.filter(
         (detail) =>
           detail.status !== OrderDetailStatus.CANCELLED &&
           detail.qtyDelivered === detail.quantity,
@@ -435,13 +445,13 @@ export default function OrderDetailView({
     : [];
 
   const cancelledDetails = hasDetails
-    ? order.details.filter(
+    ? topDetails.filter(
         (detail) => detail.status === OrderDetailStatus.CANCELLED,
       )
     : [];
 
   // For closed orders, show all items together
-  const allDetails = hasDetails ? order.details : [];
+  const allDetails = topDetails;
   const hasItems = allDetails.length > 0;
 
   // Details delivered or removed elsewhere drop out of the pending list, so
@@ -1033,6 +1043,7 @@ export default function OrderDetailView({
                               <OrderDetailCard
                                 key={detail.id}
                                 detail={detail}
+                                comboChildren={childrenOf(detail)}
                                 onPress={() => openProduct(detail)}
                                 orderUserId={order.user?.id || ""}
                                 orderType={order.type}
@@ -1061,6 +1072,7 @@ export default function OrderDetailView({
                               <OrderDetailCard
                                 key={detail.id}
                                 detail={detail}
+                                comboChildren={childrenOf(detail)}
                                 onPress={() => openProduct(detail)}
                                 orderUserId={order.user?.id || ""}
                                 orderType={order.type}
@@ -1103,6 +1115,7 @@ export default function OrderDetailView({
                                 <OrderDetailCard
                                   key={detail.id}
                                   detail={detail}
+                                  comboChildren={childrenOf(detail)}
                                   onPress={() => {}}
                                   orderUserId={order.user?.id || ""}
                                   orderType={order.type}
@@ -1127,6 +1140,7 @@ export default function OrderDetailView({
                               <OrderDetailCard
                                 key={detail.id}
                                 detail={detail}
+                                comboChildren={childrenOf(detail)}
                                 onPress={() => {}} // No action for closed orders
                                 orderUserId={order.user?.id || ""}
                                 orderType={order.type}
