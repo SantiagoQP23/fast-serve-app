@@ -9,6 +9,7 @@ import {
 import {
   buildComboRows,
   calculateComboPrice,
+  comboLineKey,
   getComboParts,
   getQuickComboPicks,
 } from "@/core/menu/models/combo.model";
@@ -59,7 +60,6 @@ export function useMenuCart() {
   const replacingDetail = useReplaceOrderDetailStore((state) => state.detail);
   const cartDetails = useNewOrderStore((state) => state.details);
   const cartOrderType = useNewOrderStore((state) => state.orderType);
-  const cartType = useNewOrderStore((state) => state.cartType);
   const menuProducts = useMenuStore((state) => state.products);
 
   const { settings } = useRestaurantSettings();
@@ -121,13 +121,10 @@ export function useMenuCart() {
   }, [lines]);
 
   /**
-   * Combos go to orders only: not to direct sales (plans/combos.md decision
-   * 19) and not as the replacement of an order line.
+   * Combos go to orders and direct sales, but not as the replacement of an
+   * order line (plans/combos.md).
    */
-  const allowsCombos =
-    mode === "order" ||
-    mode === "edit" ||
-    (mode === "cart" && cartType !== "sale");
+  const allowsCombos = mode !== "replace";
 
   /** Order type a new line starts with. */
   const defaultOrderType = order ? order.type : cartOrderType;
@@ -144,6 +141,7 @@ export function useMenuCart() {
         customization: line.customization,
         modifiers: line.modifiers,
         customPrice: line.customPrice,
+        combo: line.combo,
       });
       const added = useEditSaleStore
         .getState()
@@ -152,7 +150,9 @@ export function useMenuCart() {
             !l.billDetailId &&
             l.productOption?.id === line.productOption.id &&
             l.price === (line.price ?? line.productOption.price) &&
-            customizationKey(l.modifiers) === customizationKey(line.modifiers),
+            customizationKey(l.modifiers) ===
+              customizationKey(line.modifiers) &&
+            comboLineKey(l.combo) === comboLineKey(line.combo),
         );
       if (!added) return null;
       return () => {
@@ -243,7 +243,7 @@ export function useMenuCart() {
   /** The picks of a combo one tap would add, or null (decision 11). */
   const getQuickCombo = (product: Product) => {
     if (!isComboProduct(product) || !allowsCombos) return null;
-    if (mode !== "cart" && mode !== "edit") return null;
+    if (mode !== "cart" && mode !== "edit" && mode !== "sale") return null;
     if (product.status !== ProductStatus.AVAILABLE) return null;
     const option =
       product.options.find((o) => o.isActive) ?? product.options[0];

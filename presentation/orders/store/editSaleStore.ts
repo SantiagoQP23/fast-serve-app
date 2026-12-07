@@ -7,6 +7,7 @@ import {
   type CustomizationSelection,
   type OrderDetailModifier,
 } from "@/core/menu/models/customization.model";
+import { comboLineKey, type ComboPick } from "@/core/menu/models/combo.model";
 
 export interface EditSaleLine {
   /** Stable key for lists: the bill line id, or a local id for new lines. */
@@ -21,6 +22,8 @@ export interface EditSaleLine {
   /** Frozen customization rows (saved lines keep the server's copy). */
   modifiers?: OrderDetailModifier[];
   customPrice?: boolean;
+  /** New combo lines: the products picked (plans/combos.md). */
+  combo?: { picks: ComboPick[] };
 }
 
 /**
@@ -70,7 +73,8 @@ export const useEditSaleStore = create<EditSaleState>()((set) => ({
           !l.billDetailId &&
           l.productOption?.id === line.productOption?.id &&
           l.price === line.price &&
-          customizationKey(l.modifiers) === customizationKey(line.modifiers),
+          customizationKey(l.modifiers) === customizationKey(line.modifiers) &&
+          comboLineKey(l.combo) === comboLineKey(line.combo),
       );
       if (existing)
         return {

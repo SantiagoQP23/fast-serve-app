@@ -456,25 +456,28 @@ export default function ComboOrderScreen({ product }: { product: Product }) {
                   {hasNote ? notes : `${t("orders:newOrder.addNote")}...`}
                 </ThemedText>
               </Pressable>
-              <ThemedView style={tw`flex-row bg-transparent`}>
-                <ButtonGroup
-                  options={[
-                    {
-                      label: t("common:orderType.inPlace"),
-                      value: OrderType.IN_PLACE,
-                      icon: "utensils",
-                    },
-                    {
-                      label: t("common:orderType.takeAway"),
-                      value: OrderType.TAKE_AWAY,
-                      icon: "shopping-bag",
-                    },
-                  ]}
-                  size="small"
-                  selected={typeOrderDetail}
-                  onChange={(value: OrderType) => setTypeOrderDetail(value)}
-                />
-              </ThemedView>
+              {/* A direct sale has no order type. */}
+              {cart.mode !== "sale" && (
+                <ThemedView style={tw`flex-row bg-transparent`}>
+                  <ButtonGroup
+                    options={[
+                      {
+                        label: t("common:orderType.inPlace"),
+                        value: OrderType.IN_PLACE,
+                        icon: "utensils",
+                      },
+                      {
+                        label: t("common:orderType.takeAway"),
+                        value: OrderType.TAKE_AWAY,
+                        icon: "shopping-bag",
+                      },
+                    ]}
+                    size="small"
+                    selected={typeOrderDetail}
+                    onChange={(value: OrderType) => setTypeOrderDetail(value)}
+                  />
+                </ThemedView>
+              )}
             </ThemedView>
 
             {product.description ? (

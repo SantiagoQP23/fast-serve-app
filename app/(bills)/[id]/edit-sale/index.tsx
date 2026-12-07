@@ -1,5 +1,6 @@
 import { ScrollView } from "react-native";
 import { lineCustomization } from "@/core/menu/models/customization.model";
+import { toComboPayload } from "@/core/menu/models/combo.model";
 import ModifierLines from "@/presentation/orders/components/modifier-lines";
 
 import { ThemedText } from "@/presentation/theme/components/themed-text";
@@ -123,6 +124,7 @@ export default function EditSaleScreen() {
                 quantity: line.quantity,
                 price: line.price,
                 customization: lineCustomization(line),
+                ...(line.combo && { combo: toComboPayload(line.combo) }),
               },
         ),
       },
