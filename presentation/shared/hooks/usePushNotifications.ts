@@ -244,6 +244,9 @@ export const usePushNotifications = () => {
   }, [authStatus, notificationsHydrated, notificationsEnabled]);
 
   useEffect(() => {
+    // Browsers get no Expo pushes, and getLastNotificationResponse throws
+    // on web (plans/app-en-web.md decision 5).
+    if (Platform.OS === "web") return;
     const notificationListener = Notifications.addNotificationReceivedListener(
       (notification) => {
         setNotifications((prevNotifications) => [

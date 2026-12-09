@@ -28,6 +28,7 @@ import { useFonts } from "expo-font";
 // Initialize i18n
 import "@/core/i18n/i18n.config";
 import { initializeDayjs } from "@/core/i18n/utils";
+import { installWebAlert } from "@/helpers/adapters/web-alert";
 import { usePushNotifications } from "@/presentation/shared/hooks/usePushNotifications";
 import { getPalette, isDarkTheme, typography } from "@/constants/theme";
 import {
@@ -35,6 +36,9 @@ import {
   useThemeStore,
 } from "@/presentation/theme/store/useThemeStore";
 import { usePreserveNavigationOnThemeChange } from "@/presentation/theme/hooks/use-preserve-navigation-on-theme-change";
+
+// Browsers: Alert.alert is empty in react-native-web.
+installWebAlert();
 
 export const queryClient = new QueryClient();
 
