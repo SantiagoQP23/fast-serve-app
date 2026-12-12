@@ -11,6 +11,7 @@ export interface RestaurantSettings {
   LOW_STOCK_EMAIL_HOUR?: number;
   ALLOW_ORDERS_WITHOUT_STOCK?: boolean;
   REQUIRE_CODE_TO_REMOVE_ITEMS?: boolean;
+  TASKS_DAY_START_HOUR?: number;
   [key: string]: RestaurantSettingValue | undefined;
 }
 
@@ -30,3 +31,9 @@ export const DEFAULT_ALLOW_ORDERS_WITHOUT_STOCK = true;
  * units from an order, and can't change prices.
  */
 export const DEFAULT_REQUIRE_CODE_TO_REMOVE_ITEMS = false;
+
+/**
+ * Local hour the work day starts (0-23). Task lists ticked before it count
+ * for the previous day.
+ */
+export const DEFAULT_TASKS_DAY_START_HOUR = 5;

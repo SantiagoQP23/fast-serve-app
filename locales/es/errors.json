@@ -35,6 +35,15 @@
     "amountExceeds": "El monto no puede exceder {{amount}}"
   },
   "codes": {
+    "TASK_FORBIDDEN": "No tienes permiso para hacer esto con las tareas",
+    "TASK_NOT_FOUND": "La tarea ya no existe",
+    "TASK_LIST_NOT_FOUND": "La lista ya no existe",
+    "TASK_RUN_NOT_FOUND": "La lista ya no existe",
+    "TASK_RUN_CLOSED": "El periodo de esta lista ya terminó",
+    "TASK_VALUE_REQUIRED": "Este paso necesita un valor",
+    "TASK_INVALID_SCHEDULE": "Revisa los días y la hora",
+    "TASK_ASSIGNEE_NOT_FOUND": "Esa persona ya no está en el restaurante",
+    "TASK_LIST_NO_ASSIGNEES": "Elige al menos un rol o una persona",
     "BAD_REQUEST": "La solicitud no es válida",
     "UNAUTHORIZED": "Tu sesión expiró. Inicia sesión nuevamente",
     "FORBIDDEN": "No tienes permiso para realizar esta acción",

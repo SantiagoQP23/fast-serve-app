@@ -15,6 +15,7 @@ import {
   DEFAULT_ALLOW_ORDERS_WITHOUT_STOCK,
   DEFAULT_LOW_STOCK_EMAIL_HOUR,
   DEFAULT_ORDER_PREP_TIME,
+  DEFAULT_TASKS_DAY_START_HOUR,
 } from "@/core/restaurant/models/restaurant-settings.model";
 import { ScreenLayout } from "@/presentation/theme/layout/screen-layout";
 import { ThemedText } from "@/presentation/theme/components/themed-text";
@@ -57,6 +58,15 @@ export default function RestaurantSettingsScreen() {
   const handleDoneLowStockHour = async (hour: number) => {
     if (hour === lowStockEmailHour) return;
     await updateSettings.mutateAsync({ LOW_STOCK_EMAIL_HOUR: hour });
+  };
+
+  const dayStartSheetRef = useRef<HourWheelBottomSheetRef>(null);
+  const tasksDayStartHour =
+    settings?.TASKS_DAY_START_HOUR ?? DEFAULT_TASKS_DAY_START_HOUR;
+
+  const handleDoneDayStart = async (hour: number) => {
+    if (hour === tasksDayStartHour) return;
+    await updateSettings.mutateAsync({ TASKS_DAY_START_HOUR: hour });
   };
 
   // While saving, show the new value so the switch doesn't jump back.
@@ -182,6 +192,38 @@ export default function RestaurantSettingsScreen() {
                   {t("restaurantSettings.allowOrdersWithoutStock.description")}
                 </ThemedText>
               </Card>
+
+              <ThemedText type="small" style={tw`text-gray-500`}>
+                {t("tasks:settings.group")}
+              </ThemedText>
+              <Card
+                style={tw`gap-3 p-4 rounded-3xl flex-row items-center justify-between`}
+              >
+                <ThemedView style={tw`flex-1 gap-1`}>
+                  <ThemedText type="body1">
+                    {t("tasks:settings.dayStart.title")}
+                  </ThemedText>
+                  <ThemedText type="small" style={tw`text-gray-500`}>
+                    {t("tasks:settings.dayStart.description")}
+                  </ThemedText>
+                </ThemedView>
+                <Pressable
+                  onPress={() => dayStartSheetRef.current?.present()}
+                  disabled={!canEdit}
+                  style={tw`flex-row items-center gap-1`}
+                >
+                  <ThemedText type="body1">
+                    {formatHour(tasksDayStartHour)}
+                  </ThemedText>
+                  {canEdit && (
+                    <Icon
+                      name="chevron-down"
+                      size={16}
+                      color={tw.color("gray-400")}
+                    />
+                  )}
+                </Pressable>
+              </Card>
             </ThemedView>
           )}
         </ScrollView>
@@ -194,6 +236,14 @@ export default function RestaurantSettingsScreen() {
         value={lowStockEmailHour}
         onDone={handleDoneLowStockHour}
         accessibilityLabel={t("restaurantSettings.lowStockEmailHour.title")}
+      />
+      <HourWheelBottomSheet
+        ref={dayStartSheetRef}
+        title={t("tasks:settings.dayStart.pickerTitle")}
+        doneLabel={t("tasks:settings.dayStart.done")}
+        value={tasksDayStartHour}
+        onDone={handleDoneDayStart}
+        accessibilityLabel={t("tasks:settings.dayStart.title")}
       />
     </KeyboardAvoidingView>
   );

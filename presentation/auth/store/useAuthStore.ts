@@ -1,3 +1,4 @@
+import { useTaskOutboxStore } from "@/presentation/tasks/store/useTaskOutboxStore";
 import { create } from "zustand";
 import {
   authCheckStatus,
@@ -572,6 +573,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     usePrintersStore.getState().clearPrinters();
     useTablesStore.getState().clearTables();
     useOutboxStore.getState().clear();
+    useTaskOutboxStore.getState().clear();
     await clearSessionCache();
 
     set({
@@ -599,6 +601,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     usePrintersStore.getState().clearPrinters();
     useTablesStore.getState().clearTables();
     useOutboxStore.getState().clear();
+    useTaskOutboxStore.getState().clear();
     await clearSessionCache();
 
     set({
