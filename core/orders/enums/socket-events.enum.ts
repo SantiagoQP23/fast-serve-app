@@ -38,5 +38,7 @@ export enum OrderSocketEvent {
   transactionStatusUpdated = "transaction-status-updated",
   newTicket = "new-ticket",
   syncEvent = "sync:event",
+  /** A task list, run or task changed; refetch tasks. */
+  tasksChanged = "tasks:changed",
   cashSessionUpdated = "cash-session:updated",
 }

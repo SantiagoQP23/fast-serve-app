@@ -1,0 +1,179 @@
+{
+  "title": "Tasks",
+  "manageTitle": "Lists and tasks",
+  "tabs": {
+    "today": "Today",
+    "lists": "Lists",
+    "tasks": "Tasks",
+    "history": "History"
+  },
+  "card": {
+    "title": "Today's tasks",
+    "seeAll": "See all",
+    "progress": "{{done}} of {{total}}",
+    "moreTasks_one": "1 more task",
+    "moreTasks_other": "{{count}} more tasks"
+  },
+  "status": {
+    "PENDING": "To do",
+    "IN_PROGRESS": "In progress",
+    "LATE": "Late",
+    "COMPLETE": "Complete",
+    "INCOMPLETE": "Incomplete",
+    "MISSED": "Not done"
+  },
+  "due": {
+    "before": "Before {{time}}",
+    "thisWeek": "Due {{day}}",
+    "thisMonth": "Due {{date}}",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "yesterday": "Yesterday",
+    "at": "{{date}} {{time}}",
+    "late": "Late"
+  },
+  "frequency": {
+    "DAILY": "Daily",
+    "WEEKLY": "Weekly",
+    "MONTHLY": "Monthly"
+  },
+  "schedule": {
+    "everyDay": "Every day",
+    "weekdays": "{{days}}",
+    "weekly": "Every week · due {{day}}",
+    "monthly": "Every month · day {{day}}",
+    "monthlyLast": "Every month · last day",
+    "before": "before {{time}}"
+  },
+  "weekdays": {
+    "short": ["M", "T", "W", "T", "F", "S", "S"],
+    "long": [
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+      "Sunday"
+    ],
+    "abbr": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+  },
+  "roles": {
+    "owner": "Owners",
+    "admin": "Admins",
+    "cook": "Kitchen",
+    "waiter": "Waiters",
+    "cashier": "Cashiers"
+  },
+  "today": {
+    "lists": "Lists",
+    "myTasks": "My tasks",
+    "empty": "You have no tasks today",
+    "emptyDescription": "Your role's lists and the tasks assigned to you show up here.",
+    "newTask": "New task",
+    "loadError": "Tasks couldn't be loaded",
+    "retry": "Retry"
+  },
+  "run": {
+    "byAt": "{{name}} · {{time}}",
+    "pending": "Offline, will be sent",
+    "valuePlaceholder": "Value",
+    "valueRequired": "Enter the value before ticking",
+    "readOnly": "Read only: this list isn't for your role",
+    "closed": "This period is over",
+    "notFound": "List not found",
+    "completedAt": "Completed at {{time}}"
+  },
+  "task": {
+    "from": "from {{name}}",
+    "to": "For {{name}}",
+    "doneBy": "Done by {{name}}",
+    "new": "New task",
+    "edit": "Task",
+    "titleLabel": "What needs to be done",
+    "noteLabel": "Note (optional)",
+    "for": "For",
+    "me": "Me",
+    "when": "Due",
+    "pickDate": "Other date",
+    "time": "Time",
+    "noTime": "No time",
+    "assign": "Assign task",
+    "save": "Save",
+    "markDone": "Mark as done",
+    "markPending": "Mark as pending",
+    "cancelTask": "Cancel task",
+    "cancelConfirm": "Cancel this task?",
+    "titleRequired": "Write what needs to be done",
+    "assigneeRequired": "Choose who it's for",
+    "pending": "Pending",
+    "done": "Done",
+    "empty": "No tasks",
+    "onlyYou": "Only the owner or an admin can assign tasks to other people."
+  },
+  "lists": {
+    "new": "New list",
+    "edit": "Edit list",
+    "empty": "No lists yet",
+    "emptyDescription": "Create opening, closing or cleaning lists for each role. You can start with these:",
+    "createSelected": "Create lists",
+    "fromScratch": "Start from scratch",
+    "templates": "Templates",
+    "inactive": "Paused",
+    "steps_one": "1 step",
+    "steps_other": "{{count}} steps"
+  },
+  "form": {
+    "name": "Name",
+    "namePlaceholder": "E.g. Opening",
+    "frequency": "How often",
+    "days": "Which days",
+    "dueDay": "Due on",
+    "monthDay": "Day of the month",
+    "lastDay": "Last day",
+    "day": "Day {{day}}",
+    "dueTime": "Deadline",
+    "noDueTime": "No deadline",
+    "setDueTime": "Set a deadline",
+    "remind": "Remind 30 minutes before",
+    "remindDescription": "Notifies whoever does it if it isn't complete.",
+    "active": "Active",
+    "activeDescription": "When paused, it doesn't show up on the next days.",
+    "who": "Who does it",
+    "people": "People",
+    "addPerson": "Person",
+    "steps": "Steps",
+    "stepPlaceholder": "Step {{n}}",
+    "addStep": "Add step",
+    "valueType": {
+      "NONE": "Tick only",
+      "NUMBER": "Ask a number",
+      "TEXT": "Ask a text"
+    },
+    "save": "Save",
+    "delete": "Delete list",
+    "deleteConfirm": "Delete this list? It stays in the history.",
+    "nameRequired": "Enter a name",
+    "whoRequired": "Choose at least one role or person",
+    "stepsRequired": "Add at least one step",
+    "daysRequired": "Choose at least one day",
+    "editNote": "Changes also apply to today's list if it isn't complete.",
+    "pickTime": "Deadline",
+    "done": "Done",
+    "pickPeople": "People"
+  },
+  "history": {
+    "empty": "No lists or tasks this day",
+    "tasks": "Tasks of the day",
+    "lists": "Lists"
+  },
+  "settings": {
+    "group": "Tasks",
+    "dayStart": {
+      "title": "The work day starts at",
+      "description": "Anything done before this hour counts for the previous day, so a closing after midnight counts for the right day.",
+      "pickerTitle": "The work day starts at",
+      "done": "Done"
+    }
+  }
+}

@@ -35,6 +35,15 @@
     "amountExceeds": "The amount cannot exceed {{amount}}"
   },
   "codes": {
+    "TASK_FORBIDDEN": "You don't have permission to do this with tasks",
+    "TASK_NOT_FOUND": "The task no longer exists",
+    "TASK_LIST_NOT_FOUND": "The list no longer exists",
+    "TASK_RUN_NOT_FOUND": "The list no longer exists",
+    "TASK_RUN_CLOSED": "This list's period is over",
+    "TASK_VALUE_REQUIRED": "This step needs a value",
+    "TASK_INVALID_SCHEDULE": "Check the days and time",
+    "TASK_ASSIGNEE_NOT_FOUND": "That person is no longer in the restaurant",
+    "TASK_LIST_NO_ASSIGNEES": "Choose at least one role or person",
     "BAD_REQUEST": "The request is not valid",
     "UNAUTHORIZED": "Your session expired. Please log in again",
     "FORBIDDEN": "You don't have permission to do this",

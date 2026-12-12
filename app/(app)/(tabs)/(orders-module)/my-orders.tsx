@@ -53,6 +53,7 @@ import BillDetailView from "@/presentation/orders/components/bill-detail-view";
 import ClosePaidOrdersButton from "@/presentation/orders/components/close-paid-orders-button";
 import TakeAwayOrdersSection from "@/presentation/orders/components/take-away-orders-section";
 import DraftOrderSection from "@/presentation/orders/components/draft-order-section";
+import TodayTasksCard from "@/presentation/tasks/components/today-tasks-card";
 import PendingStatusRow from "@/presentation/orders/components/pending-status-row";
 import DialogModal from "@/presentation/theme/components/dialog-modal";
 
@@ -262,6 +263,7 @@ export default function MyOrdersScreen() {
   // Scrolls with each tab's content; only the Pedidos/Ventas bar stays put
   const ordersHeader = (
     <ThemedView style={tw`px-4`}>
+      <TodayTasksCard style={tw`mb-3`} />
       <DraftOrderSection cart="order" />
       <ThemedView style={tw` flex-row items-center justify-end gap-2 `}>
         {activeView !== "tables" && (

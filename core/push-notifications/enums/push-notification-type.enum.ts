@@ -12,4 +12,8 @@ export enum PushNotificationType {
   ORDER_ASSIGNED = "ORDER_ASSIGNED",
   /** Someone else deleted an order of yours or merged it into another. */
   ORDER_REMOVED = "ORDER_REMOVED",
+  /** A task was assigned to you, or taken from you (payload.removed). */
+  TASK_ASSIGNED = "TASK_ASSIGNED",
+  /** A list of yours is due in 30 minutes and isn't complete. */
+  TASK_LIST_DUE = "TASK_LIST_DUE",
 }

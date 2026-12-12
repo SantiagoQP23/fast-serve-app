@@ -1,3 +1,4 @@
+import { useTasksRunner } from "@/presentation/tasks/hooks/useTasks";
 import { useShakeToSync } from "@/presentation/sync/hooks/useShakeToSync";
 import { useCashSessionsRealtime } from "@/presentation/cash-sessions/hooks/useCashSessions";
 import { Redirect, Tabs, useNavigation } from "expo-router";
@@ -76,6 +77,7 @@ export default function TabLayout() {
   useCashSessionsRealtime();
   useRevalidateOfflineSession();
   useOutboxRunner();
+  useTasksRunner();
   useShakeToSync();
 
   // const { printComanda } = usePrintComanda();
