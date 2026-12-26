@@ -1,17 +1,12 @@
 import { Pressable, type StyleProp, type ViewStyle } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "@/core/i18n/hooks/useTranslation";
-import { Task, TaskStatus } from "@/core/tasks/models/task.model";
 import tw from "@/presentation/theme/lib/tailwind";
 import Card from "@/presentation/theme/components/card";
 import Icon from "@/presentation/theme/components/icon";
 import { ThemedText } from "@/presentation/theme/components/themed-text";
 import { ThemedView } from "@/presentation/theme/components/themed-view";
-import {
-  useTaskMutations,
-  useTaskRoles,
-  useTasksToday,
-} from "../hooks/useTasks";
+import { useTaskRoles, useTaskToggle, useTasksToday } from "../hooks/useTasks";
 import RunCard from "./run-card";
 import TaskRow from "./task-row";
 
@@ -29,23 +24,13 @@ export default function TodayTasksCard({
   const { t } = useTranslation("tasks");
   const { data } = useTasksToday();
   const { userId } = useTaskRoles();
-  const { update } = useTaskMutations();
+  const { toggle, present } = useTaskToggle();
 
   if (!data || (!data.runs.length && !data.tasks.length)) return null;
 
-  const tasks = data.tasks.slice(0, MAX_TASKS);
-  const moreTasks = data.tasks.length - tasks.length;
-
-  const toggle = (task: Task) =>
-    update.mutate({
-      id: task.id,
-      input: {
-        status:
-          task.status === TaskStatus.DONE
-            ? TaskStatus.PENDING
-            : TaskStatus.DONE,
-      },
-    });
+  const all = present(data.tasks);
+  const tasks = all.slice(0, MAX_TASKS);
+  const moreTasks = all.length - tasks.length;
 
   return (
     <Card variant="outline" style={[tw`p-4 gap-1`, style]}>

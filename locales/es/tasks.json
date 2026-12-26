@@ -4,7 +4,6 @@
   "tabs": {
     "today": "Hoy",
     "lists": "Listas",
-    "tasks": "Tareas",
     "history": "Historial"
   },
   "card": {
@@ -72,7 +71,18 @@
     "emptyDescription": "Aquí aparecen las listas de tu rol y las tareas que te asignen.",
     "newTask": "Nueva tarea",
     "loadError": "No se pudieron cargar las tareas",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "tasks": "Tareas",
+    "scopeAll": "Todas",
+    "scopeMine": "Mías",
+    "noneMine": "No tienes tareas pendientes.",
+    "noneTeam": "No hay tareas pendientes.",
+    "upcoming": "Próximas",
+    "emptyAdmin": "Nada pendiente hoy",
+    "emptyAdminDescription": "Aquí aparecen las listas del día y las tareas del equipo.",
+    "noListsTitle": "Todavía no hay listas",
+    "noListsDescription": "Crea listas de apertura, cierre o limpieza para que cada rol sepa qué hacer cada día.",
+    "setUpLists": "Configurar listas"
   },
   "run": {
     "byAt": "{{name}} · {{time}}",
@@ -109,19 +119,35 @@
     "pending": "Pendientes",
     "done": "Hechas",
     "empty": "No hay tareas",
-    "onlyYou": "Solo el dueño o un administrador puede asignar tareas a otras personas."
+    "onlyYou": "Solo el dueño o un administrador puede asignar tareas a otras personas.",
+    "doneToast": "Tarea hecha",
+    "doneStatus": "Hecha",
+    "openHint": "Abre la tarea",
+    "markDoneLabel": "Marcar «{{title}}» como hecha",
+    "markPendingLabel": "Marcar «{{title}}» como pendiente"
   },
   "lists": {
     "new": "Nueva lista",
     "edit": "Editar lista",
     "empty": "Todavía no hay listas",
     "emptyDescription": "Crea listas de apertura, cierre o limpieza para cada rol. Puedes empezar con estas:",
-    "createSelected": "Crear listas",
     "fromScratch": "Empezar de cero",
     "templates": "Plantillas",
     "inactive": "Pausada",
     "steps_one": "1 paso",
-    "steps_other": "{{count}} pasos"
+    "steps_other": "{{count}} pasos",
+    "createSelected_one": "Crear 1 lista",
+    "createSelected_other": "Crear {{count}} listas",
+    "pickOne": "Elige al menos una",
+    "editLater": "Después puedes cambiar los pasos, los días y quién las hace.",
+    "count_one": "1 lista",
+    "count_other": "{{count}} listas",
+    "order": "Ordenar",
+    "doneOrder": "Listo",
+    "cancelOrder": "Cancelar",
+    "orderHint": "Este orden es el que ve todo el equipo en Hoy.",
+    "moveUp": "Subir {{name}}",
+    "moveDown": "Bajar {{name}}"
   },
   "form": {
     "name": "Nombre",
@@ -160,12 +186,29 @@
     "editNote": "Los cambios también se aplican a la lista de hoy si no está completa.",
     "pickTime": "Hora límite",
     "done": "Listo",
-    "pickPeople": "Personas"
+    "pickPeople": "Personas",
+    "stepWho": "Quién la hace",
+    "stepWhen": "Cuándo se hace",
+    "stepReview": "Revisa la lista",
+    "progress": "Paso {{n}} de {{total}}",
+    "create": "Crear lista",
+    "saveChanges": "Guardar cambios",
+    "backToReview": "Listo",
+    "discardConfirm": "¿Descartar los cambios?",
+    "discard": "Descartar",
+    "editPart": "Editar {{part}}",
+    "moveStepUp": "Subir paso {{n}}",
+    "moveStepDown": "Bajar paso {{n}}",
+    "changeTime": "Cambia la hora límite",
+    "stepWhat": "Nombre y pasos",
+    "roles": "Roles"
   },
   "history": {
     "empty": "No hay listas ni tareas este día",
     "tasks": "Tareas del día",
-    "lists": "Listas"
+    "lists": "Listas",
+    "previousDay": "Día anterior",
+    "nextDay": "Día siguiente"
   },
   "settings": {
     "group": "Tareas",
@@ -175,5 +218,12 @@
       "pickerTitle": "La jornada empieza a las",
       "done": "Listo"
     }
+  },
+  "errors": {
+    "tasks": "No se pudieron cargar las tareas del equipo",
+    "lists": "No se pudieron cargar las listas",
+    "history": "No se pudo cargar el historial",
+    "hint": "Revisa la conexión e inténtalo de nuevo.",
+    "list": "No se pudo cargar la lista"
   }
 }

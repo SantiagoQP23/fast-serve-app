@@ -4,7 +4,6 @@
   "tabs": {
     "today": "Today",
     "lists": "Lists",
-    "tasks": "Tasks",
     "history": "History"
   },
   "card": {
@@ -72,7 +71,18 @@
     "emptyDescription": "Your role's lists and the tasks assigned to you show up here.",
     "newTask": "New task",
     "loadError": "Tasks couldn't be loaded",
-    "retry": "Retry"
+    "retry": "Retry",
+    "tasks": "Tasks",
+    "scopeAll": "All",
+    "scopeMine": "Mine",
+    "noneMine": "You have no pending tasks.",
+    "noneTeam": "No pending tasks.",
+    "upcoming": "Upcoming",
+    "emptyAdmin": "Nothing pending today",
+    "emptyAdminDescription": "Today's lists and the team's tasks show up here.",
+    "noListsTitle": "No lists yet",
+    "noListsDescription": "Create opening, closing or cleaning lists so each role knows what to do every day.",
+    "setUpLists": "Set up lists"
   },
   "run": {
     "byAt": "{{name}} · {{time}}",
@@ -109,19 +119,35 @@
     "pending": "Pending",
     "done": "Done",
     "empty": "No tasks",
-    "onlyYou": "Only the owner or an admin can assign tasks to other people."
+    "onlyYou": "Only the owner or an admin can assign tasks to other people.",
+    "doneToast": "Task done",
+    "doneStatus": "Done",
+    "openHint": "Opens the task",
+    "markDoneLabel": "Mark “{{title}}” as done",
+    "markPendingLabel": "Mark “{{title}}” as pending"
   },
   "lists": {
     "new": "New list",
     "edit": "Edit list",
     "empty": "No lists yet",
     "emptyDescription": "Create opening, closing or cleaning lists for each role. You can start with these:",
-    "createSelected": "Create lists",
     "fromScratch": "Start from scratch",
     "templates": "Templates",
     "inactive": "Paused",
     "steps_one": "1 step",
-    "steps_other": "{{count}} steps"
+    "steps_other": "{{count}} steps",
+    "createSelected_one": "Create 1 list",
+    "createSelected_other": "Create {{count}} lists",
+    "pickOne": "Pick at least one",
+    "editLater": "You can change the steps, days and who does them later.",
+    "count_one": "1 list",
+    "count_other": "{{count}} lists",
+    "order": "Reorder",
+    "doneOrder": "Done",
+    "cancelOrder": "Cancel",
+    "orderHint": "This is the order the whole team sees in Today.",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down"
   },
   "form": {
     "name": "Name",
@@ -160,12 +186,29 @@
     "editNote": "Changes also apply to today's list if it isn't complete.",
     "pickTime": "Deadline",
     "done": "Done",
-    "pickPeople": "People"
+    "pickPeople": "People",
+    "stepWho": "Who does it",
+    "stepWhen": "When it's done",
+    "stepReview": "Review the list",
+    "progress": "Step {{n}} of {{total}}",
+    "create": "Create list",
+    "saveChanges": "Save changes",
+    "backToReview": "Done",
+    "discardConfirm": "Discard the changes?",
+    "discard": "Discard",
+    "editPart": "Edit {{part}}",
+    "moveStepUp": "Move step {{n}} up",
+    "moveStepDown": "Move step {{n}} down",
+    "changeTime": "Changes the deadline",
+    "stepWhat": "Name and steps",
+    "roles": "Roles"
   },
   "history": {
     "empty": "No lists or tasks this day",
     "tasks": "Tasks of the day",
-    "lists": "Lists"
+    "lists": "Lists",
+    "previousDay": "Previous day",
+    "nextDay": "Next day"
   },
   "settings": {
     "group": "Tasks",
@@ -175,5 +218,12 @@
       "pickerTitle": "The work day starts at",
       "done": "Done"
     }
+  },
+  "errors": {
+    "tasks": "Couldn't load the team's tasks",
+    "lists": "Couldn't load the lists",
+    "history": "Couldn't load the history",
+    "hint": "Check the connection and try again.",
+    "list": "Couldn't load the list"
   }
 }

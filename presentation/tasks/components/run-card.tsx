@@ -11,7 +11,7 @@ import { RUN_STATUS_COLOR, runDueLabel, whoLabel } from "../format";
 
 interface RunCardProps {
   run: TaskRun;
-  /** Show who does it instead of the deadline (owner views). */
+  /** Also show who does it, before the deadline (owner views). */
   showWho?: boolean;
   compact?: boolean;
 }
@@ -20,7 +20,8 @@ interface RunCardProps {
 export default function RunCard({ run, showWho, compact }: RunCardProps) {
   const { t } = useTranslation("tasks");
   const subtitle = [
-    showWho ? whoLabel(t, run.roles, run.users) : runDueLabel(t, run),
+    showWho ? whoLabel(t, run.roles, run.users) : null,
+    runDueLabel(t, run),
     t("card.progress", { done: run.done, total: run.total }),
   ]
     .filter(Boolean)

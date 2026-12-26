@@ -3,6 +3,7 @@ import { Alert } from "react-native";
 import dayjs from "dayjs";
 import {
   BottomSheetScrollView,
+  BottomSheetView,
   type BottomSheetMethods,
 } from "@expo/ui/community/bottom-sheet";
 import { useTranslation } from "@/core/i18n/hooks/useTranslation";
@@ -14,6 +15,7 @@ import { ThemedView } from "@/presentation/theme/components/themed-view";
 import TextInput from "@/presentation/theme/components/text-input";
 import Button from "@/presentation/theme/components/button";
 import Chip from "@/presentation/theme/components/chip";
+import IconButton from "@/presentation/theme/components/icon-button";
 import DatePicker from "@/presentation/theme/components/date-picker";
 import TimeWheelPicker from "@/presentation/theme/components/time-wheel-picker";
 import { useUsers } from "@/presentation/users/hooks/useUsers";
@@ -27,11 +29,13 @@ export interface TaskFormSheetRef {
 
 interface TaskFormSheetProps {
   businessDate?: string;
+  /** Marks done / back to pending through the offline queue instead of a request. */
+  onToggle?: (task: Task) => void;
 }
 
 /** "Nueva tarea" and editing one: title, note, who, day and optional time. */
 const TaskFormSheet = forwardRef<TaskFormSheetRef, TaskFormSheetProps>(
-  ({ businessDate }, ref) => {
+  ({ businessDate, onToggle }, ref) => {
     const { t } = useTranslation(["tasks", "common"]);
     const sheetRef = useRef<BottomSheetMethods>(null);
     const { userId, isAdmin } = useTaskRoles();
@@ -48,6 +52,12 @@ const TaskFormSheet = forwardRef<TaskFormSheetRef, TaskFormSheetProps>(
     const [dueDate, setDueDate] = useState(today);
     const [dueTime, setDueTime] = useState<string | null>(null);
     const [error, setError] = useState<string | undefined>();
+    /**
+     * The time wheel opens as its own view inside the sheet: its columns are
+     * lists, and a list can't sit inside the form's scroll view.
+     */
+    const [pickingTime, setPickingTime] = useState(false);
+    const [pendingTime, setPendingTime] = useState("12:00");
 
     useImperativeHandle(ref, () => ({
       present: (next) => {
@@ -64,6 +74,7 @@ const TaskFormSheet = forwardRef<TaskFormSheetRef, TaskFormSheetProps>(
         setDueDate(next?.dueDate ?? today);
         setDueTime(next?.dueTime ?? null);
         setError(undefined);
+        setPickingTime(false);
         sheetRef.current?.present();
       },
     }));
@@ -137,160 +148,188 @@ const TaskFormSheet = forwardRef<TaskFormSheetRef, TaskFormSheetProps>(
 
     return (
       <ThemedBottomSheetModal ref={sheetRef} enablePanDownToClose>
-        <BottomSheetScrollView
-          contentContainerStyle={tw`px-4 pb-8 pt-2 gap-4`}
-          keyboardShouldPersistTaps="handled"
-        >
-          <ThemedText type="h3">
-            {isEdit ? t("task.edit") : t("task.new")}
-          </ThemedText>
-
-          <TextInput
-            bottomSheet
-            variant="outlined"
-            label={t("task.titleLabel")}
-            value={title}
-            onChangeText={setTitle}
-            maxLength={160}
-            editable={canEdit}
-          />
-          <TextInput
-            bottomSheet
-            variant="outlined"
-            label={t("task.noteLabel")}
-            value={note}
-            onChangeText={setNote}
-            maxLength={500}
-            multiline
-            editable={canEdit}
-          />
-
-          <ThemedView style={tw`gap-2`}>
-            <ThemedText type="small" style={tw`text-gray-500`}>
-              {t("task.for")}
-            </ThemedText>
-            <ThemedView style={tw`flex-row flex-wrap gap-2`}>
-              {people.map((u) => (
-                <Chip
-                  key={u.id}
-                  variant="filter"
-                  label={personName(u)}
-                  selected={assigneeIds.includes(u.id)}
-                  disabled={!canEdit}
-                  onPress={() => toggleAssignee(u.id)}
-                />
-              ))}
+        {pickingTime ? (
+          <BottomSheetView style={tw`px-4 pb-6 pt-2 gap-4`}>
+            <ThemedView style={tw`flex-row items-center gap-2`}>
+              <IconButton
+                icon="arrow-left"
+                accessibilityLabel={t("common:actions.back")}
+                onPress={() => setPickingTime(false)}
+              />
+              <ThemedText type="h3">{t("task.time")}</ThemedText>
             </ThemedView>
-            {!isAdmin && (
+            <TimeWheelPicker
+              value={toMinutes(pendingTime)}
+              onChange={(minutes) => setPendingTime(fromMinutes(minutes))}
+              minMinutes={0}
+              maxMinutes={23 * 60 + 59}
+              hoursUnit="h"
+              minutesUnit="min"
+            />
+            <Button
+              label={t("form.done")}
+              onPress={() => {
+                setDueTime(pendingTime);
+                setPickingTime(false);
+              }}
+            />
+          </BottomSheetView>
+        ) : (
+          <BottomSheetScrollView
+            contentContainerStyle={tw`px-4 pb-8 pt-2 gap-4`}
+            keyboardShouldPersistTaps="handled"
+          >
+            <ThemedText type="h3">
+              {isEdit ? t("task.edit") : t("task.new")}
+            </ThemedText>
+
+            <TextInput
+              bottomSheet
+              variant="outlined"
+              label={t("task.titleLabel")}
+              value={title}
+              onChangeText={setTitle}
+              maxLength={160}
+              editable={canEdit}
+            />
+            <TextInput
+              bottomSheet
+              variant="outlined"
+              label={t("task.noteLabel")}
+              value={note}
+              onChangeText={setNote}
+              maxLength={500}
+              multiline
+              editable={canEdit}
+            />
+
+            <ThemedView style={tw`gap-2`}>
               <ThemedText type="small" style={tw`text-gray-500`}>
-                {t("task.onlyYou")}
+                {t("task.for")}
+              </ThemedText>
+              <ThemedView style={tw`flex-row flex-wrap gap-2`}>
+                {people.map((u) => (
+                  <Chip
+                    key={u.id}
+                    variant="filter"
+                    label={personName(u)}
+                    selected={assigneeIds.includes(u.id)}
+                    disabled={!canEdit}
+                    onPress={() => toggleAssignee(u.id)}
+                  />
+                ))}
+              </ThemedView>
+              {!isAdmin && (
+                <ThemedText type="small" style={tw`text-gray-500`}>
+                  {t("task.onlyYou")}
+                </ThemedText>
+              )}
+            </ThemedView>
+
+            <ThemedView style={tw`gap-2`}>
+              <ThemedText type="small" style={tw`text-gray-500`}>
+                {t("task.when")}
+              </ThemedText>
+              <ThemedView style={tw`flex-row flex-wrap gap-2`}>
+                <Chip
+                  variant="filter"
+                  label={t("due.today")}
+                  selected={dueDate === today}
+                  disabled={!canEdit}
+                  onPress={() => setDueDate(today)}
+                />
+                <Chip
+                  variant="filter"
+                  label={t("due.tomorrow")}
+                  selected={dueDate === tomorrow}
+                  disabled={!canEdit}
+                  onPress={() => setDueDate(tomorrow)}
+                />
+              </ThemedView>
+              {canEdit && (
+                <DatePicker
+                  variant="outlined"
+                  label={t("task.pickDate")}
+                  value={dayjs(dueDate).toDate()}
+                  minDate={dayjs(today).toDate()}
+                  onChange={(date) =>
+                    setDueDate(dayjs(date).format("YYYY-MM-DD"))
+                  }
+                />
+              )}
+            </ThemedView>
+
+            <ThemedView style={tw`gap-2`}>
+              <ThemedText type="small" style={tw`text-gray-500`}>
+                {t("task.time")}
+              </ThemedText>
+              <ThemedView style={tw`flex-row flex-wrap gap-2`}>
+                <Chip
+                  variant="filter"
+                  label={t("task.noTime")}
+                  selected={!dueTime}
+                  disabled={!canEdit}
+                  onPress={() => setDueTime(null)}
+                />
+                <Chip
+                  variant="filter"
+                  icon="clock"
+                  label={dueTime ?? t("task.time")}
+                  selected={!!dueTime}
+                  disabled={!canEdit}
+                  accessibilityHint={dueTime ? t("form.changeTime") : undefined}
+                  onPress={() => {
+                    setPendingTime(dueTime ?? "12:00");
+                    setPickingTime(true);
+                  }}
+                />
+              </ThemedView>
+            </ThemedView>
+
+            {error && (
+              <ThemedText type="small" style={tw`text-red-500`}>
+                {error}
               </ThemedText>
             )}
-          </ThemedView>
 
-          <ThemedView style={tw`gap-2`}>
-            <ThemedText type="small" style={tw`text-gray-500`}>
-              {t("task.when")}
-            </ThemedText>
-            <ThemedView style={tw`flex-row flex-wrap gap-2`}>
-              <Chip
-                variant="filter"
-                label={t("due.today")}
-                selected={dueDate === today}
-                disabled={!canEdit}
-                onPress={() => setDueDate(today)}
-              />
-              <Chip
-                variant="filter"
-                label={t("due.tomorrow")}
-                selected={dueDate === tomorrow}
-                disabled={!canEdit}
-                onPress={() => setDueDate(tomorrow)}
-              />
-            </ThemedView>
             {canEdit && (
-              <DatePicker
-                variant="outlined"
-                label={t("task.pickDate")}
-                value={dayjs(dueDate).toDate()}
-                minDate={dayjs(today).toDate()}
-                onChange={(date) =>
-                  setDueDate(dayjs(date).format("YYYY-MM-DD"))
-                }
+              <Button
+                label={isEdit ? t("task.save") : t("task.assign")}
+                onPress={submit}
+                loading={create.isPending || update.isPending}
               />
             )}
-          </ThemedView>
-
-          <ThemedView style={tw`gap-2`}>
-            <ThemedText type="small" style={tw`text-gray-500`}>
-              {t("task.time")}
-            </ThemedText>
-            <ThemedView style={tw`flex-row flex-wrap gap-2`}>
-              <Chip
-                variant="filter"
-                label={t("task.noTime")}
-                selected={!dueTime}
-                disabled={!canEdit}
-                onPress={() => setDueTime(null)}
-              />
-              <Chip
-                variant="filter"
-                label={dueTime ?? t("task.time")}
-                selected={!!dueTime}
-                disabled={!canEdit}
-                onPress={() => setDueTime(dueTime ?? "12:00")}
-              />
-            </ThemedView>
-            {dueTime && canEdit && (
-              <TimeWheelPicker
-                value={toMinutes(dueTime)}
-                onChange={(minutes) => setDueTime(fromMinutes(minutes))}
-                minMinutes={0}
-                maxMinutes={23 * 60 + 59}
-                hoursUnit="h"
-                minutesUnit="min"
-              />
-            )}
-          </ThemedView>
-
-          {error && (
-            <ThemedText type="small" style={tw`text-red-500`}>
-              {error}
-            </ThemedText>
-          )}
-
-          {canEdit && (
-            <Button
-              label={isEdit ? t("task.save") : t("task.assign")}
-              onPress={submit}
-              loading={create.isPending || update.isPending}
-            />
-          )}
-          {isEdit && task && task.status !== TaskStatus.CANCELLED && (
-            <Button
-              variant="outline"
-              label={
-                task.status === TaskStatus.DONE
-                  ? t("task.markPending")
-                  : t("task.markDone")
-              }
-              onPress={() =>
-                setStatus(
+            {isEdit && task && task.status !== TaskStatus.CANCELLED && (
+              <Button
+                variant="outline"
+                label={
                   task.status === TaskStatus.DONE
-                    ? TaskStatus.PENDING
-                    : TaskStatus.DONE,
-                )
-              }
-            />
-          )}
-          {isEdit && canEdit && task?.status === TaskStatus.PENDING && (
-            <Button
-              variant="destructive"
-              label={t("task.cancelTask")}
-              onPress={cancelTask}
-            />
-          )}
-        </BottomSheetScrollView>
+                    ? t("task.markPending")
+                    : t("task.markDone")
+                }
+                onPress={() => {
+                  if (onToggle) {
+                    onToggle(task);
+                    close();
+                    return;
+                  }
+                  setStatus(
+                    task.status === TaskStatus.DONE
+                      ? TaskStatus.PENDING
+                      : TaskStatus.DONE,
+                  );
+                }}
+              />
+            )}
+            {isEdit && canEdit && task?.status === TaskStatus.PENDING && (
+              <Button
+                variant="destructive"
+                label={t("task.cancelTask")}
+                onPress={cancelTask}
+              />
+            )}
+          </BottomSheetScrollView>
+        )}
       </ThemedBottomSheetModal>
     );
   },

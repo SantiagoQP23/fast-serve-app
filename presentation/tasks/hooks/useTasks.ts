@@ -1,13 +1,23 @@
-import { useCallback, useContext, useEffect, useMemo, useRef } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner-native";
 import { queryClient } from "@/app/_layout";
 import { getApiError } from "@/core/api/api-response";
 import { getErrorMessage } from "@/core/api/get-error-message";
+import { useTranslation } from "@/core/i18n/hooks/useTranslation";
 import { isAdminLevelRole } from "@/core/auth/models/user.model";
 import { OrderSocketEvent } from "@/core/orders/enums/socket-events.enum";
 import {
   CreateTaskInput,
+  PersonRef,
+  Task,
   TaskListInput,
   TaskRun,
   TaskStatus,
@@ -19,7 +29,11 @@ import { TasksService } from "@/core/tasks/services/tasks.service";
 import { useAuthStore } from "@/presentation/auth/store/useAuthStore";
 import { SocketContext } from "@/presentation/shared/context/SocketContext";
 import { useAppForeground } from "@/presentation/shared/hooks/useAppForeground";
-import { PendingTick, useTaskOutboxStore } from "../store/useTaskOutboxStore";
+import {
+  PendingTaskToggle,
+  PendingTick,
+  useTaskOutboxStore,
+} from "../store/useTaskOutboxStore";
 
 export const TASKS_QUERY_KEY = "tasks";
 
@@ -53,6 +67,36 @@ const applyPending = (run: TaskRun, pending: PendingTick[]): TaskRun => {
   });
 };
 
+type ToggleStatus = TaskStatus.DONE | TaskStatus.PENDING;
+
+/** A task as it looks once marked done (or back to pending) on the phone. */
+const withStatus = (
+  task: Task,
+  status: ToggleStatus,
+  by: PersonRef | null,
+  at: string,
+): Task =>
+  status === task.status
+    ? task
+    : status === TaskStatus.DONE
+      ? { ...task, status, completedAt: at, completedBy: by }
+      : { ...task, status, completedAt: null, completedBy: null };
+
+/** Applies the task toggles still waiting to be sent. */
+const applyTaskToggles = (tasks: Task[], pending: PendingTaskToggle[]) =>
+  pending.length
+    ? tasks.map((task) => {
+        const toggle = pending.find((p) => p.taskId === task.id);
+        return toggle
+          ? withStatus(task, toggle.status, toggle.by, toggle.at)
+          : task;
+      })
+    : tasks;
+
+const personName = (user: {
+  person?: { firstName?: string | null; lastName?: string | null } | null;
+}) => [user.person?.firstName, user.person?.lastName].filter(Boolean).join(" ");
+
 export const useTaskRoles = () => {
   const { user } = useAuthStore();
   return { userId: user?.id, isAdmin: isAdminLevelRole(user?.role?.name) };
@@ -69,6 +113,7 @@ export const useTasksToday = () => {
     restaurantId ? s.today[restaurantId] : undefined,
   );
   const pending = useTaskOutboxStore((s) => s.pending);
+  const pendingTasks = useTaskOutboxStore((s) => s.pendingTasks);
   const setToday = useTaskOutboxStore((s) => s.setToday);
 
   const query = useQuery({
@@ -88,8 +133,9 @@ export const useTasksToday = () => {
     return {
       ...base,
       runs: base.runs.map((run) => applyPending(run, pending)),
+      tasks: applyTaskToggles(base.tasks, pendingTasks),
     };
-  }, [query.data, cached, pending]);
+  }, [query.data, cached, pending, pendingTasks]);
 
   return {
     data,
@@ -139,12 +185,7 @@ export const useCheckTaskItem = () => {
         checked,
         value: checked ? (value?.trim() ?? null) : null,
         at: new Date().toISOString(),
-        by: {
-          id: user.id,
-          name: [user.person?.firstName, user.person?.lastName]
-            .filter(Boolean)
-            .join(" "),
-        },
+        by: { id: user.id, name: personName(user) },
       });
     },
     [currentRestaurant?.id, user, enqueue],
@@ -160,6 +201,7 @@ export const useTasksRunner = () => {
   const { currentRestaurant } = useAuthStore();
   const restaurantId = currentRestaurant?.id;
   const pending = useTaskOutboxStore((s) => s.pending);
+  const pendingTasks = useTaskOutboxStore((s) => s.pendingTasks);
   const sending = useRef(false);
 
   const flush = useCallback(async () => {
@@ -191,6 +233,23 @@ export const useTasksRunner = () => {
           sentAny = true;
         }
       }
+      while (true) {
+        const next = useTaskOutboxStore
+          .getState()
+          .pendingTasks.find((toggle) => toggle.restaurantId === restaurantId);
+        if (!next) break;
+        try {
+          await TasksService.updateTask(next.taskId, { status: next.status });
+          useTaskOutboxStore.getState().removeTask(next);
+          sentAny = true;
+        } catch (error) {
+          const apiError = getApiError(error);
+          if (!apiError.fromServer && !apiError.status) break; // offline: retry later
+          useTaskOutboxStore.getState().rejectTask(next);
+          toast.error(getErrorMessage(error));
+          sentAny = true;
+        }
+      }
       if (sentAny) invalidateTasks();
     } finally {
       sending.current = false;
@@ -198,8 +257,8 @@ export const useTasksRunner = () => {
   }, [socket, restaurantId]);
 
   useEffect(() => {
-    if (online && pending.length) flush();
-  }, [online, pending.length, flush]);
+    if (online && (pending.length || pendingTasks.length)) flush();
+  }, [online, pending.length, pendingTasks.length, flush]);
 
   useAppForeground(() => {
     flush();
@@ -247,6 +306,92 @@ export const useTaskMutations = () => {
     onError,
   });
   return { create, update };
+};
+
+/**
+ * Marks one-off tasks done or pending right away on screen; sending happens in
+ * the runner, so it works without signal. Tasks ticked here stay on screen
+ * (struck through) until the user leaves, and "done" offers an undo.
+ */
+export const useTaskToggle = () => {
+  const { t } = useTranslation(["tasks", "common"]);
+  const { user, currentRestaurant } = useAuthStore();
+  const pendingTasks = useTaskOutboxStore((s) => s.pendingTasks);
+  const rejected = useTaskOutboxStore((s) => s.rejectedTaskIds);
+  const enqueueTask = useTaskOutboxStore((s) => s.enqueueTask);
+  /** What this screen ticked: the task as the server last sent it, and the new status. */
+  const [kept, setKept] = useState<
+    Record<string, { task: Task; status: ToggleStatus }>
+  >({});
+
+  const me = useMemo<PersonRef | null>(
+    () => (user ? { id: user.id, name: personName(user) } : null),
+    [user],
+  );
+
+  const setStatus = useCallback(
+    (task: Task, status: ToggleStatus) => {
+      if (!currentRestaurant?.id || !me) return;
+      enqueueTask({
+        restaurantId: currentRestaurant.id,
+        taskId: task.id,
+        status,
+        at: new Date().toISOString(),
+        by: me,
+      });
+      setKept((current) => ({
+        ...current,
+        [task.id]: { task: current[task.id]?.task ?? task, status },
+      }));
+    },
+    [currentRestaurant?.id, me, enqueueTask],
+  );
+
+  const toggle = useCallback(
+    (task: Task) => {
+      const next =
+        task.status === TaskStatus.DONE ? TaskStatus.PENDING : TaskStatus.DONE;
+      setStatus(task, next);
+      if (next !== TaskStatus.DONE) return;
+      let undone = false;
+      const toastId = toast(t("tasks:task.doneToast"), {
+        description: task.title,
+        duration: 5000,
+        action: {
+          label: t("common:actions.undo"),
+          onClick: () => {
+            if (undone) return;
+            undone = true;
+            toast.dismiss(toastId);
+            setStatus(task, TaskStatus.PENDING);
+          },
+        },
+      });
+    },
+    [setStatus, t],
+  );
+
+  /** The server's tasks plus the ones ticked here, with unsent toggles on top. */
+  const present = useCallback(
+    (tasks: Task[]) => {
+      const ids = new Set(tasks.map((task) => task.id));
+      const extra = Object.values(kept)
+        .filter(({ task }) => !ids.has(task.id) && !rejected.includes(task.id))
+        .map(({ task }) => task);
+      return [...tasks, ...extra].map((task) => {
+        const toggle = pendingTasks.find((p) => p.taskId === task.id);
+        if (toggle)
+          return withStatus(task, toggle.status, toggle.by, toggle.at);
+        const mine = !rejected.includes(task.id) && kept[task.id];
+        return mine
+          ? withStatus(task, mine.status, me, new Date().toISOString())
+          : task;
+      });
+    },
+    [kept, pendingTasks, rejected, me],
+  );
+
+  return { toggle, present };
 };
 
 // ---------------------------------------------------------------------------
