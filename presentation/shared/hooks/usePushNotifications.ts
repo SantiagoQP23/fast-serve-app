@@ -1,7 +1,7 @@
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
-import { router, useRootNavigationState } from "expo-router";
+import { Href, router, useRootNavigationState } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 
@@ -33,6 +33,13 @@ interface PendingOrder {
   restaurantId?: string;
   deleted?: boolean;
 }
+
+/** TASK_LIST_DUE opens that list; TASK_ASSIGNED opens the tasks screen. */
+const toTasksHref = (notification: PushNotification): string =>
+  notification.type === PushNotificationType.TASK_LIST_DUE &&
+  notification.payload?.runId
+    ? `/tasks/run/${notification.payload.runId}`
+    : "/tasks";
 
 const toPendingOrder = (
   notification: PushNotification,
@@ -156,6 +163,8 @@ export const usePushNotifications = () => {
   >("");
   const [pendingRestaurantsOpen, setPendingRestaurantsOpen] = useState(false);
   const [pendingOrder, setPendingOrder] = useState<PendingOrder | null>(null);
+  /** Screen to open for a task push (a list of today, or the tasks screen). */
+  const [pendingTasksHref, setPendingTasksHref] = useState<string | null>(null);
   const rootNavigationState = useRootNavigationState();
 
   const authStatus = useAuthStore((state) => state.status);
@@ -300,6 +309,10 @@ export const usePushNotifications = () => {
             case PushNotificationType.ORDER_REMOVED:
               setPendingOrder(toPendingOrder(notification));
               break;
+            case PushNotificationType.TASK_ASSIGNED:
+            case PushNotificationType.TASK_LIST_DUE:
+              setPendingTasksHref(toTasksHref(notification));
+              break;
           }
         }
       });
@@ -338,6 +351,10 @@ export const usePushNotifications = () => {
           case PushNotificationType.ORDER_ASSIGNED:
           case PushNotificationType.ORDER_REMOVED:
             setPendingOrder(toPendingOrder(notification));
+            break;
+          case PushNotificationType.TASK_ASSIGNED:
+          case PushNotificationType.TASK_LIST_DUE:
+            setPendingTasksHref(toTasksHref(notification));
             break;
 
           // case PushNotificationType.NEW_ORDER:
@@ -389,6 +406,13 @@ export const usePushNotifications = () => {
     });
     setPendingInventoryItemId(null);
   }, [pendingInventoryItemId, rootNavigationState?.key]);
+
+  useEffect(() => {
+    if (!rootNavigationState?.key) return;
+    if (!pendingTasksHref) return;
+    router.push(pendingTasksHref as Href);
+    setPendingTasksHref(null);
+  }, [pendingTasksHref, rootNavigationState?.key]);
 
   useEffect(() => {
     if (!rootNavigationState.key) return;

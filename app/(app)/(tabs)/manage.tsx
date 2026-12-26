@@ -119,6 +119,12 @@ export default function ManageScreen() {
         ]
       : []),
     {
+      key: "tasks",
+      icon: "list-checks",
+      label: isAdmin ? t("tasks:manageTitle") : t("tasks:title"),
+      onPress: () => router.push(isAdmin ? "/tasks?tab=lists" : "/tasks"),
+    },
+    {
       key: "restaurantSettings",
       icon: "sliders-horizontal",
       label: t("manage.restaurantSettings"),

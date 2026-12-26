@@ -1,0 +1,179 @@
+{
+  "title": "Tareas",
+  "manageTitle": "Listas y tareas",
+  "tabs": {
+    "today": "Hoy",
+    "lists": "Listas",
+    "tasks": "Tareas",
+    "history": "Historial"
+  },
+  "card": {
+    "title": "Tareas de hoy",
+    "seeAll": "Ver todo",
+    "progress": "{{done}} de {{total}}",
+    "moreTasks_one": "1 tarea más",
+    "moreTasks_other": "{{count}} tareas más"
+  },
+  "status": {
+    "PENDING": "Por hacer",
+    "IN_PROGRESS": "En curso",
+    "LATE": "Atrasada",
+    "COMPLETE": "Completa",
+    "INCOMPLETE": "Incompleta",
+    "MISSED": "No se hizo"
+  },
+  "due": {
+    "before": "Antes de las {{time}}",
+    "thisWeek": "Vence el {{day}}",
+    "thisMonth": "Vence el {{date}}",
+    "today": "Hoy",
+    "tomorrow": "Mañana",
+    "yesterday": "Ayer",
+    "at": "{{date}} {{time}}",
+    "late": "Atrasada"
+  },
+  "frequency": {
+    "DAILY": "Diario",
+    "WEEKLY": "Semanal",
+    "MONTHLY": "Mensual"
+  },
+  "schedule": {
+    "everyDay": "Todos los días",
+    "weekdays": "{{days}}",
+    "weekly": "Cada semana · vence el {{day}}",
+    "monthly": "Cada mes · día {{day}}",
+    "monthlyLast": "Cada mes · último día",
+    "before": "antes de las {{time}}"
+  },
+  "weekdays": {
+    "short": ["L", "M", "M", "J", "V", "S", "D"],
+    "long": [
+      "lunes",
+      "martes",
+      "miércoles",
+      "jueves",
+      "viernes",
+      "sábado",
+      "domingo"
+    ],
+    "abbr": ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
+  },
+  "roles": {
+    "owner": "Dueños",
+    "admin": "Administradores",
+    "cook": "Cocina",
+    "waiter": "Meseros",
+    "cashier": "Caja"
+  },
+  "today": {
+    "lists": "Listas",
+    "myTasks": "Mis tareas",
+    "empty": "No tienes tareas para hoy",
+    "emptyDescription": "Aquí aparecen las listas de tu rol y las tareas que te asignen.",
+    "newTask": "Nueva tarea",
+    "loadError": "No se pudieron cargar las tareas",
+    "retry": "Reintentar"
+  },
+  "run": {
+    "byAt": "{{name}} · {{time}}",
+    "pending": "Sin conexión, se enviará",
+    "valuePlaceholder": "Valor",
+    "valueRequired": "Escribe el valor antes de marcar",
+    "readOnly": "Solo lectura: esta lista no es de tu rol",
+    "closed": "Este periodo ya terminó",
+    "notFound": "No se encontró la lista",
+    "completedAt": "Completa a las {{time}}"
+  },
+  "task": {
+    "from": "de {{name}}",
+    "to": "Para {{name}}",
+    "doneBy": "Hecha por {{name}}",
+    "new": "Nueva tarea",
+    "edit": "Tarea",
+    "titleLabel": "Qué hay que hacer",
+    "noteLabel": "Nota (opcional)",
+    "for": "Para",
+    "me": "Yo",
+    "when": "Para cuándo",
+    "pickDate": "Otra fecha",
+    "time": "Hora",
+    "noTime": "Sin hora",
+    "assign": "Asignar tarea",
+    "save": "Guardar",
+    "markDone": "Marcar como hecha",
+    "markPending": "Marcar como pendiente",
+    "cancelTask": "Cancelar tarea",
+    "cancelConfirm": "¿Cancelar esta tarea?",
+    "titleRequired": "Escribe qué hay que hacer",
+    "assigneeRequired": "Elige para quién es",
+    "pending": "Pendientes",
+    "done": "Hechas",
+    "empty": "No hay tareas",
+    "onlyYou": "Solo el dueño o un administrador puede asignar tareas a otras personas."
+  },
+  "lists": {
+    "new": "Nueva lista",
+    "edit": "Editar lista",
+    "empty": "Todavía no hay listas",
+    "emptyDescription": "Crea listas de apertura, cierre o limpieza para cada rol. Puedes empezar con estas:",
+    "createSelected": "Crear listas",
+    "fromScratch": "Empezar de cero",
+    "templates": "Plantillas",
+    "inactive": "Pausada",
+    "steps_one": "1 paso",
+    "steps_other": "{{count}} pasos"
+  },
+  "form": {
+    "name": "Nombre",
+    "namePlaceholder": "Ej. Apertura",
+    "frequency": "Cada cuánto",
+    "days": "Qué días",
+    "dueDay": "Vence el",
+    "monthDay": "Día del mes",
+    "lastDay": "Último día",
+    "day": "Día {{day}}",
+    "dueTime": "Hora límite",
+    "noDueTime": "Sin hora límite",
+    "setDueTime": "Poner hora límite",
+    "remind": "Recordar 30 minutos antes",
+    "remindDescription": "Avisa a quienes la hacen si no está completa.",
+    "active": "Activa",
+    "activeDescription": "Si la pausas, no aparece en los próximos días.",
+    "who": "Quién la hace",
+    "people": "Personas",
+    "addPerson": "Persona",
+    "steps": "Pasos",
+    "stepPlaceholder": "Paso {{n}}",
+    "addStep": "Agregar paso",
+    "valueType": {
+      "NONE": "Solo marcar",
+      "NUMBER": "Pedir número",
+      "TEXT": "Pedir texto"
+    },
+    "save": "Guardar",
+    "delete": "Eliminar lista",
+    "deleteConfirm": "¿Eliminar esta lista? Se queda en el historial.",
+    "nameRequired": "Escribe un nombre",
+    "whoRequired": "Elige al menos un rol o una persona",
+    "stepsRequired": "Agrega al menos un paso",
+    "daysRequired": "Elige al menos un día",
+    "editNote": "Los cambios también se aplican a la lista de hoy si no está completa.",
+    "pickTime": "Hora límite",
+    "done": "Listo",
+    "pickPeople": "Personas"
+  },
+  "history": {
+    "empty": "No hay listas ni tareas este día",
+    "tasks": "Tareas del día",
+    "lists": "Listas"
+  },
+  "settings": {
+    "group": "Tareas",
+    "dayStart": {
+      "title": "La jornada empieza a las",
+      "description": "Lo que se hace antes de esta hora cuenta para el día anterior, así un cierre después de medianoche cuenta para el día correcto.",
+      "pickerTitle": "La jornada empieza a las",
+      "done": "Listo"
+    }
+  }
+}

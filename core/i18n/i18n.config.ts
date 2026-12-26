@@ -19,6 +19,7 @@ import enMenuManagement from '../../locales/en/menuManagement.json';
 import enPaymentMethods from '../../locales/en/paymentMethods.json';
 import enInventory from '../../locales/en/inventory.json';
 import enOnboarding from '../../locales/en/onboarding.json';
+import enTasks from '../../locales/en/tasks.json';
 
 import esCommon from '../../locales/es/common.json';
 import esAuth from '../../locales/es/auth.json';
@@ -36,6 +37,7 @@ import esMenuManagement from '../../locales/es/menuManagement.json';
 import esPaymentMethods from '../../locales/es/paymentMethods.json';
 import esInventory from '../../locales/es/inventory.json';
 import esOnboarding from '../../locales/es/onboarding.json';
+import esTasks from '../../locales/es/tasks.json';
 
 // Define available languages
 export const AVAILABLE_LANGUAGES = {
@@ -66,7 +68,7 @@ i18n
     debug: __DEV__,
     
     // Namespaces
-    ns: ['common', 'auth', 'orders', 'tables', 'menu', 'bills', 'validations', 'errors', 'reports', 'offlineData', 'printers', 'productionAreas', 'menuManagement', 'paymentMethods', 'inventory', 'onboarding'],
+    ns: ['common', 'auth', 'orders', 'tables', 'menu', 'bills', 'validations', 'errors', 'reports', 'offlineData', 'printers', 'productionAreas', 'menuManagement', 'paymentMethods', 'inventory', 'onboarding', 'tasks'],
     defaultNS: 'common',
     
     interpolation: {
@@ -91,6 +93,7 @@ i18n
         paymentMethods: enPaymentMethods,
         inventory: enInventory,
         onboarding: enOnboarding,
+        tasks: enTasks,
       },
       es: {
         common: esCommon,
@@ -109,6 +112,7 @@ i18n
         paymentMethods: esPaymentMethods,
         inventory: esInventory,
         onboarding: esOnboarding,
+        tasks: esTasks,
       },
     },
     
