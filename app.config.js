@@ -41,7 +41,7 @@ export default {
     },
 
     web: {
-      output: "static",
+      output: "single",
       favicon: "./assets/images/favicon.png",
     },
 

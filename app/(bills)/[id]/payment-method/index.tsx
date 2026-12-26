@@ -104,8 +104,12 @@ export default function PaymentMethodScreen() {
   const [alreadyConfirmed, setAlreadyConfirmed] = useState(false);
   const [selectedProofImage, setSelectedProofImage] =
     useState<ImagePicker.ImagePickerAsset | null>(null);
-  const [pendingNavigationMethod, setPendingNavigationMethod] =
-    useState<PaymentMethod | null>(null);
+  // A ref, not state: on web the sheet calls onDismiss synchronously inside
+  // dismiss(), before a state update from the same handler would be visible.
+  const pendingNavigationMethod = useRef<PaymentMethod | null>(null);
+  const setPendingNavigationMethod = (method: PaymentMethod | null) => {
+    pendingNavigationMethod.current = method;
+  };
 
   // What's left to charge, always from the latest bill. Until the cashier
   // types their own amount, the field follows it.
@@ -205,8 +209,8 @@ export default function PaymentMethodScreen() {
   // down the native sheet view while its `hide()` call is still in flight, which
   // raises an unhandled "No handler registered for AsyncFunction 'hide'" rejection.
   const handleSheetDismissed = () => {
-    if (!pendingNavigationMethod) return;
-    const method = pendingNavigationMethod;
+    const method = pendingNavigationMethod.current;
+    if (!method) return;
     setPendingNavigationMethod(null);
     navigateToAccount(method);
   };

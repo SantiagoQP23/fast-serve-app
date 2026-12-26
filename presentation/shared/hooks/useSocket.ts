@@ -1,5 +1,6 @@
 import { Manager, Socket } from "socket.io-client";
 import { useEffect, useState, useCallback } from "react";
+import { Platform } from "react-native";
 import { SecureStorageAdapter } from "@/helpers/adapters/secure-storage.adapter";
 
 /**
@@ -14,13 +15,18 @@ export const useSocket = (serverPath: string) => {
   const conectarSocket = useCallback(async () => {
     const token = (await SecureStorageAdapter.getItem("token")) || "";
 
-    const manager = new Manager(serverPath, {
-      extraHeaders: {
-        authentication: token,
-      },
-    });
+    // Browsers can't send custom headers on a WebSocket, and polling from
+    // another origin is blocked by CORS, so on web the token goes in the
+    // handshake auth over a WebSocket (the backend reads both).
+    const isWeb = Platform.OS === "web";
+    const manager = new Manager(
+      serverPath,
+      isWeb
+        ? { transports: ["websocket"] }
+        : { extraHeaders: { authentication: token } },
+    );
 
-    const socketTemp = manager.socket("/");
+    const socketTemp = manager.socket("/", isWeb ? { auth: { token } } : {});
 
     setSocket(socketTemp);
   }, [serverPath]);
