@@ -497,41 +497,42 @@ export default function MenuProductFormScreen() {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       <ScreenLayout style={tw`px-4 pt-8 flex-1 gap-4`}>
+        {/* Fixed above the scroll, so back and save stay in reach. */}
+        <ThemedView style={tw`items-center gap-2 flex-row justify-between`}>
+          <ThemedView style={tw`items-center gap-4 flex-row`}>
+            <Pressable
+              onPress={() => router.back()}
+              style={({ pressed }) => tw.style(pressed && "opacity-70")}
+            >
+              <Icon
+                name="arrow-left"
+                color={tw.color("on-surface")}
+                size={24}
+              />
+            </Pressable>
+            <ThemedText type="h3" style={{ fontFamily: typography.regular }}>
+              {isEditing
+                ? t("products.editProduct")
+                : t("products.createProduct")}
+            </ThemedText>
+          </ThemedView>
+          {isEditing && (
+            <Button
+              label={t("products.save")}
+              size="small"
+              onPress={handleSubmit((data) => onSubmit(data))}
+              loading={isSubmitting || updateProduct.isPending}
+              disabled={isSubmitting || updateProduct.isPending}
+            />
+          )}
+        </ThemedView>
         <ScrollView
           ref={scrollRef}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={tw`${!isEditing ? "pb-32" : "pb-8"}`}
         >
-          <ThemedView style={tw`items-center gap-2 flex-row justify-between`}>
-            <ThemedView style={tw`items-center gap-4 flex-row`}>
-              <Pressable
-                onPress={() => router.back()}
-                style={({ pressed }) => tw.style(pressed && "opacity-70")}
-              >
-                <Icon
-                  name="arrow-left"
-                  color={tw.color("on-surface")}
-                  size={24}
-                />
-              </Pressable>
-              <ThemedText type="h3" style={{ fontFamily: typography.regular }}>
-                {isEditing
-                  ? t("products.editProduct")
-                  : t("products.createProduct")}
-              </ThemedText>
-            </ThemedView>
-            {isEditing && (
-              <Button
-                label={t("products.save")}
-                size="small"
-                onPress={handleSubmit((data) => onSubmit(data))}
-                loading={isSubmitting || updateProduct.isPending}
-                disabled={isSubmitting || updateProduct.isPending}
-              />
-            )}
-          </ThemedView>
-
-          <ThemedView style={tw`my-6`} />
+          {/* With the gap above the scroll, the same 48px as before. */}
+          <ThemedView style={tw`my-4`} />
 
           {createdNames.length > 0 && (
             <ThemedView style={tw`flex-row items-center gap-2 mb-4 px-2`}>

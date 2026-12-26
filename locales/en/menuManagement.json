@@ -519,6 +519,17 @@
   "combo": {
     "contents": "Contents",
     "empty": "Add the products the combo comes with.",
+    "types": {
+      "example": "Example",
+      "fixedTitle": "Fixed product",
+      "fixedHint": "Always comes in the combo.",
+      "fixedExample1": "1 × Classic burger",
+      "fixedExample2": "1 × Fries",
+      "choiceTitle": "Choice",
+      "choiceHint": "The customer picks from a few products.",
+      "choiceExample1": "Pick 1 · Drink",
+      "choiceExample2": "Cola, Lemonade or Juice"
+    },
     "choice": "Choice",
     "removePart": "Remove",
     "choiceName": "Name",

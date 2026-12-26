@@ -519,6 +519,17 @@
   "combo": {
     "contents": "Contenido",
     "empty": "Agrega los productos que trae el combo.",
+    "types": {
+      "example": "Ejemplo",
+      "fixedTitle": "Producto fijo",
+      "fixedHint": "Siempre viene en el combo.",
+      "fixedExample1": "1 × Hamburguesa clásica",
+      "fixedExample2": "1 × Papas fritas",
+      "choiceTitle": "Elección",
+      "choiceHint": "El cliente escoge entre varios productos.",
+      "choiceExample1": "Elige 1 · Bebida",
+      "choiceExample2": "Cola, Limonada o Jugo"
+    },
     "choice": "Elección",
     "removePart": "Quitar",
     "choiceName": "Nombre",

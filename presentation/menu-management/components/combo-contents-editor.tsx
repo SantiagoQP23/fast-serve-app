@@ -246,9 +246,61 @@ export default function ComboContentsEditor({
       <DetailSectionTitle title={t("combo.contents")} />
 
       {parts.length === 0 && (
-        <ThemedText type="body2" style={tw`text-gray-500`}>
-          {t("combo.empty")}
-        </ThemedText>
+        <>
+          <ThemedText type="body2" style={tw`text-gray-500`}>
+            {t("combo.empty")}
+          </ThemedText>
+          {/* Each kind of part, a sample of how it reads, and its add
+              button. Cards like the parts they become. */}
+          {(["fixed", "choice"] as const).map((type) => (
+            <DetailCard key={type} style={tw`py-4 gap-3`}>
+              <ThemedView style={tw`gap-0.5 bg-transparent`}>
+                <ThemedText style={{ fontFamily: typography.semibold }}>
+                  {t(`combo.types.${type}Title`)}
+                </ThemedText>
+                <ThemedText type="body2" style={tw`text-gray-600`}>
+                  {t(`combo.types.${type}Hint`)}
+                </ThemedText>
+              </ThemedView>
+              <ThemedView
+                accessible
+                style={tw`bg-background rounded-md px-3 py-2.5 gap-0.5`}
+              >
+                <ThemedText type="small" style={tw`text-gray-500 mb-1`}>
+                  {t("combo.types.example")}
+                </ThemedText>
+                <ThemedText
+                  type="body2"
+                  style={
+                    type === "choice" && { fontFamily: typography.semibold }
+                  }
+                >
+                  {t(`combo.types.${type}Example1`)}
+                </ThemedText>
+                <ThemedText
+                  type="body2"
+                  style={type === "choice" && tw`text-gray-600`}
+                >
+                  {t(`combo.types.${type}Example2`)}
+                </ThemedText>
+              </ThemedView>
+              <Button
+                label={t(
+                  type === "fixed" ? "combo.addFixed" : "combo.addChoice",
+                )}
+                leftIcon={type === "fixed" ? "plus" : "list-checks"}
+                variant="outline"
+                size="small"
+                style={tw`self-start`}
+                onPress={
+                  type === "fixed"
+                    ? () => openPicker({ mode: "fixed" })
+                    : addChoice
+                }
+              />
+            </DetailCard>
+          ))}
+        </>
       )}
 
       {parts.map((part) => (
@@ -354,22 +406,25 @@ export default function ComboContentsEditor({
         </DetailCard>
       ))}
 
-      <ThemedView style={tw`flex-row flex-wrap gap-2`}>
-        <Button
-          label={t("combo.addFixed")}
-          leftIcon="plus"
-          variant="outline"
-          size="small"
-          onPress={() => openPicker({ mode: "fixed" })}
-        />
-        <Button
-          label={t("combo.addChoice")}
-          leftIcon="list-checks"
-          variant="outline"
-          size="small"
-          onPress={addChoice}
-        />
-      </ThemedView>
+      {/* Empty, each type above carries its own add button. */}
+      {parts.length > 0 && (
+        <ThemedView style={tw`flex-row flex-wrap gap-2`}>
+          <Button
+            label={t("combo.addFixed")}
+            leftIcon="plus"
+            variant="outline"
+            size="small"
+            onPress={() => openPicker({ mode: "fixed" })}
+          />
+          <Button
+            label={t("combo.addChoice")}
+            leftIcon="list-checks"
+            variant="outline"
+            size="small"
+            onPress={addChoice}
+          />
+        </ThemedView>
+      )}
 
       {parts.length > 0 && regular > 0 && (
         <ThemedText type="body2" style={tw`text-gray-600`}>
