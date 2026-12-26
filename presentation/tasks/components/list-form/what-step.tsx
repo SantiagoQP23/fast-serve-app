@@ -1,19 +1,122 @@
-import { useEffect, useRef } from "react";
-import type { TextInput as RNTextInput } from "react-native";
+import { useRef } from "react";
+import { Pressable } from "react-native";
+import {
+  NestedReorderableList,
+  reorderItems,
+  useReorderableDrag,
+} from "react-native-reorderable-list";
 import { useTranslation } from "@/core/i18n/hooks/useTranslation";
-import { TaskListStep, TaskValueType } from "@/core/tasks/models/task.model";
+import { TaskListStep } from "@/core/tasks/models/task.model";
 import tw from "@/presentation/theme/lib/tailwind";
+import { typography } from "@/constants/theme";
 import { ThemedText } from "@/presentation/theme/components/themed-text";
 import { ThemedView } from "@/presentation/theme/components/themed-view";
 import TextInput from "@/presentation/theme/components/text-input";
-import Chip from "@/presentation/theme/components/chip";
 import Button from "@/presentation/theme/components/button";
-import IconButton from "@/presentation/theme/components/icon-button";
-import { ListFormStepProps, VALUE_ICONS, VALUE_TYPES } from "./constants";
+import Icon from "@/presentation/theme/components/icon";
+import { DetailCard } from "@/presentation/theme/components/detail-card";
+import StepSheet, { StepSheetRef } from "./step-sheet";
+import { ListFormStepProps, VALUE_ICONS } from "./constants";
 
 /**
- * Step 1: what the list is called and the steps people tick, in order, with
- * what each one asks for.
+ * Row keys for steps that aren't saved yet (no id). Kept off the step itself
+ * because the API rejects unknown fields; an edited step inherits its key.
+ */
+const draftKeys = new WeakMap<TaskListStep, string>();
+let nextDraftKey = 0;
+const stepKey = (step: TaskListStep) => {
+  if (step.id) return step.id;
+  let key = draftKeys.get(step);
+  if (!key) {
+    key = `new-${++nextDraftKey}`;
+    draftKeys.set(step, key);
+  }
+  return key;
+};
+
+/** One step of the list; tapping opens it in the sheet, holding drags it. */
+function StepRow({
+  step,
+  index,
+  isLast,
+  onPress,
+  onMove,
+}: {
+  step: TaskListStep;
+  index: number;
+  isLast: boolean;
+  onPress: () => void;
+  onMove: (delta: number) => void;
+}) {
+  const { t } = useTranslation("tasks");
+  const drag = useReorderableDrag();
+  const asks = t(`form.valueTypeSummary.${step.valueType}`);
+
+  return (
+    <Pressable
+      onPress={onPress}
+      onLongPress={drag}
+      delayLongPress={200}
+      accessibilityRole="button"
+      accessibilityLabel={`${index + 1}. ${step.text}, ${asks}`}
+      accessibilityActions={[
+        ...(index === 0
+          ? []
+          : [
+              { name: "moveUp", label: t("form.moveStepUp", { n: index + 1 }) },
+            ]),
+        ...(isLast
+          ? []
+          : [
+              {
+                name: "moveDown",
+                label: t("form.moveStepDown", { n: index + 1 }),
+              },
+            ]),
+      ]}
+      onAccessibilityAction={(event) =>
+        onMove(event.nativeEvent.actionName === "moveUp" ? -1 : 1)
+      }
+      style={({ pressed }) =>
+        tw.style(
+          "flex-row items-center gap-3 py-3 min-h-14",
+          !isLast && "border-b border-divider",
+          pressed && "opacity-70",
+        )
+      }
+    >
+      <ThemedText
+        type="small"
+        style={[
+          tw`w-5 text-gray-500 text-right`,
+          { fontVariant: ["tabular-nums"] },
+        ]}
+      >
+        {index + 1}
+      </ThemedText>
+      <ThemedView style={tw`flex-1 gap-0.5 bg-transparent`}>
+        <ThemedText style={{ fontFamily: typography.medium }} numberOfLines={2}>
+          {step.text}
+        </ThemedText>
+        <ThemedView style={tw`flex-row items-center gap-1 bg-transparent`}>
+          <Icon
+            name={VALUE_ICONS[step.valueType]}
+            size={14}
+            color={tw.color("gray-500")}
+          />
+          <ThemedText type="small" style={tw`text-gray-500`}>
+            {asks}
+          </ThemedText>
+        </ThemedView>
+      </ThemedView>
+      <Icon name="grip-vertical" size={20} color={tw.color("gray-400")} />
+    </Pressable>
+  );
+}
+
+/**
+ * Step 1: what the list is called and the steps people tick, in order. Each
+ * step is added and edited in its own sheet; holding a row reorders it.
  */
 export default function WhatStep({
   form,
@@ -22,34 +125,19 @@ export default function WhatStep({
   autoFocus,
 }: ListFormStepProps & { isEdit?: boolean; autoFocus?: boolean }) {
   const { t } = useTranslation(["tasks", "common"]);
-  const inputs = useRef<(RNTextInput | null)[]>([]);
-  const focusLast = useRef(false);
-
-  useEffect(() => {
-    if (!focusLast.current) return;
-    focusLast.current = false;
-    inputs.current[form.items.length - 1]?.focus();
-  }, [form.items.length]);
-
-  const setStep = (index: number, changes: Partial<TaskListStep>) =>
-    set({
-      items: form.items.map((item, i) =>
-        i === index ? { ...item, ...changes } : item,
-      ),
-    });
+  const sheetRef = useRef<StepSheetRef>(null);
+  const steps = form.items;
 
   const moveStep = (index: number, delta: number) => {
-    const items = [...form.items];
-    const [item] = items.splice(index, 1);
-    items.splice(index + delta, 0, item);
-    set({ items });
+    const target = index + delta;
+    if (target < 0 || target >= steps.length) return;
+    set({ items: reorderItems(steps, index, target) });
   };
 
-  const addStep = () => {
-    focusLast.current = true;
-    set({
-      items: [...form.items, { text: "", valueType: TaskValueType.NONE }],
-    });
+  const saveStep = (step: TaskListStep, index?: number) => {
+    if (index === undefined) return set({ items: [...steps, step] });
+    draftKeys.set(step, stepKey(steps[index]));
+    set({ items: steps.map((item, i) => (i === index ? step : item)) });
   };
 
   return (
@@ -62,9 +150,7 @@ export default function WhatStep({
         onChangeText={(name) => set({ name })}
         maxLength={80}
         autoFocus={autoFocus}
-        returnKeyType="next"
-        submitBehavior="submit"
-        onSubmitEditing={() => inputs.current[0]?.focus()}
+        returnKeyType="done"
         importantForAutofill="no"
         autoComplete="off"
       />
@@ -78,76 +164,51 @@ export default function WhatStep({
             {t("form.editNote")}
           </ThemedText>
         )}
-        {form.items.map((item, index) => (
-          <ThemedView
-            key={item.id ?? `new-${index}`}
-            style={tw`gap-2 pb-3 border-b border-divider`}
-          >
-            <ThemedView style={tw`flex-row items-center gap-1`}>
-              <ThemedView style={tw`flex-1`}>
-                <TextInput
-                  ref={(input: RNTextInput | null) => {
-                    inputs.current[index] = input;
-                  }}
-                  variant="outlined"
-                  placeholder={t("form.stepPlaceholder", { n: index + 1 })}
-                  value={item.text}
-                  onChangeText={(text) => setStep(index, { text })}
-                  maxLength={160}
-                  returnKeyType="next"
-                  importantForAutofill="no"
-                  autoComplete="off"
-                  onSubmitEditing={() =>
-                    index === form.items.length - 1
-                      ? item.text.trim() && addStep()
-                      : inputs.current[index + 1]?.focus()
-                  }
-                  submitBehavior="submit"
+        {steps.length > 0 ? (
+          <DetailCard style={tw`py-1`}>
+            <NestedReorderableList
+              data={steps}
+              keyExtractor={stepKey}
+              scrollEnabled={false}
+              onReorder={({ from, to }) =>
+                set({ items: reorderItems(steps, from, to) })
+              }
+              renderItem={({ item: step, index }) => (
+                <StepRow
+                  step={step}
+                  index={index}
+                  isLast={index === steps.length - 1}
+                  onPress={() => sheetRef.current?.present(step, index)}
+                  onMove={(delta) => moveStep(index, delta)}
                 />
-              </ThemedView>
-              <IconButton
-                icon="chevron-up"
-                disabled={index === 0}
-                accessibilityLabel={t("form.moveStepUp", { n: index + 1 })}
-                onPress={() => moveStep(index, -1)}
-              />
-              <IconButton
-                icon="chevron-down"
-                disabled={index === form.items.length - 1}
-                accessibilityLabel={t("form.moveStepDown", { n: index + 1 })}
-                onPress={() => moveStep(index, 1)}
-              />
-              <IconButton
-                icon="trash-2"
-                disabled={form.items.length === 1}
-                accessibilityLabel={t("common:actions.remove")}
-                onPress={() =>
-                  set({ items: form.items.filter((_, i) => i !== index) })
-                }
-              />
-            </ThemedView>
-            <ThemedView style={tw`flex-row flex-wrap gap-2`}>
-              {VALUE_TYPES.map((valueType) => (
-                <Chip
-                  key={valueType}
-                  variant="filter"
-                  icon={VALUE_ICONS[valueType]}
-                  label={t(`form.valueType.${valueType}`)}
-                  selected={item.valueType === valueType}
-                  onPress={() => setStep(index, { valueType })}
-                />
-              ))}
-            </ThemedView>
-          </ThemedView>
-        ))}
+              )}
+            />
+          </DetailCard>
+        ) : (
+          <ThemedText type="body2" style={tw`text-gray-500`}>
+            {t("form.noSteps")}
+          </ThemedText>
+        )}
+        {steps.length > 1 && (
+          <ThemedText type="small" style={tw`text-gray-500`}>
+            {t("form.reorderHint")}
+          </ThemedText>
+        )}
         <Button
-          variant="text"
+          variant="outline"
           leftIcon="plus"
           label={t("form.addStep")}
-          style={tw`self-start`}
-          onPress={addStep}
+          onPress={() => sheetRef.current?.present()}
         />
       </ThemedView>
+
+      <StepSheet
+        ref={sheetRef}
+        onSubmit={saveStep}
+        onRemove={(index) =>
+          set({ items: steps.filter((_, i) => i !== index) })
+        }
+      />
     </ThemedView>
   );
 }

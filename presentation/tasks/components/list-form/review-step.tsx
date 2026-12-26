@@ -99,7 +99,7 @@ export default function ReviewStep({
                   name={VALUE_ICONS[item.valueType]}
                   size={16}
                   color={tw.color("icon")}
-                  accessibilityLabel={t(`form.valueType.${item.valueType}`)}
+                  accessibilityLabel={t(`form.valueTypeSummary.${item.valueType}`)}
                 />
               )}
             </ThemedView>

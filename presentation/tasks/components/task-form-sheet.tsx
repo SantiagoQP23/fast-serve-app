@@ -15,11 +15,14 @@ import { ThemedView } from "@/presentation/theme/components/themed-view";
 import TextInput from "@/presentation/theme/components/text-input";
 import Button from "@/presentation/theme/components/button";
 import Chip from "@/presentation/theme/components/chip";
+import Checkbox from "@/presentation/theme/components/checkbox";
+import RadioButton from "@/presentation/theme/components/radio-button";
 import IconButton from "@/presentation/theme/components/icon-button";
 import DatePicker from "@/presentation/theme/components/date-picker";
 import TimeWheelPicker from "@/presentation/theme/components/time-wheel-picker";
 import { useUsers } from "@/presentation/users/hooks/useUsers";
 import { useTaskMutations, useTaskRoles } from "../hooks/useTasks";
+import PeopleField from "./people-field";
 import { fromMinutes, toMinutes } from "../time";
 
 export interface TaskFormSheetRef {
@@ -53,11 +56,14 @@ const TaskFormSheet = forwardRef<TaskFormSheetRef, TaskFormSheetProps>(
     const [dueTime, setDueTime] = useState<string | null>(null);
     const [error, setError] = useState<string | undefined>();
     /**
-     * The time wheel opens as its own view inside the sheet: its columns are
-     * lists, and a list can't sit inside the form's scroll view.
+     * The time wheel and the people list open as their own views inside the
+     * sheet (one sheet, never stacked). The wheel's columns are lists, so it
+     * can't sit inside the form's scroll view either. Both commit on "Listo".
      */
-    const [pickingTime, setPickingTime] = useState(false);
+    const [view, setView] = useState<"form" | "time" | "people">("form");
     const [pendingTime, setPendingTime] = useState("12:00");
+    const [pendingIds, setPendingIds] = useState<string[]>([]);
+    const [search, setSearch] = useState("");
 
     useImperativeHandle(ref, () => ({
       present: (next) => {
@@ -74,7 +80,7 @@ const TaskFormSheet = forwardRef<TaskFormSheetRef, TaskFormSheetProps>(
         setDueDate(next?.dueDate ?? today);
         setDueTime(next?.dueTime ?? null);
         setError(undefined);
-        setPickingTime(false);
+        setView("form");
         sheetRef.current?.present();
       },
     }));
@@ -85,11 +91,18 @@ const TaskFormSheet = forwardRef<TaskFormSheetRef, TaskFormSheetProps>(
       ? users.filter((u) => u.isActive !== false)
       : users.filter((u) => u.id === userId);
 
-    const toggleAssignee = (id: string) => {
-      if (isEdit) return setAssigneeIds([id]);
-      setAssigneeIds((ids) =>
+    /** Editing keeps one person per task; a new one can go to several. */
+    const togglePending = (id: string) => {
+      if (isEdit) return setPendingIds([id]);
+      setPendingIds((ids) =>
         ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id],
       );
+    };
+
+    const openPeople = () => {
+      setPendingIds(assigneeIds);
+      setSearch("");
+      setView("people");
     };
 
     const close = () => sheetRef.current?.dismiss();
@@ -146,15 +159,32 @@ const TaskFormSheet = forwardRef<TaskFormSheetRef, TaskFormSheetProps>(
         : [u.person?.firstName, u.person?.lastName].filter(Boolean).join(" ") ||
           u.username;
 
+    const nameOf = (id: string) => {
+      const user = users.find((u) => u.id === id);
+      if (user) return personName(user);
+      return task?.assignee?.id === id ? task.assignee.name : "";
+    };
+
+    // "Yo" first, then everyone else; the search ignores accents and case.
+    const plain = (text: string) =>
+      text
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+    const query = plain(search.trim());
+    const shownPeople = [...people]
+      .sort((a, b) => Number(b.id === userId) - Number(a.id === userId))
+      .filter((u) => !query || plain(personName(u)).includes(query));
+
     return (
       <ThemedBottomSheetModal ref={sheetRef} enablePanDownToClose>
-        {pickingTime ? (
+        {view === "time" ? (
           <BottomSheetView style={tw`px-4 pb-6 pt-2 gap-4`}>
             <ThemedView style={tw`flex-row items-center gap-2`}>
               <IconButton
                 icon="arrow-left"
                 accessibilityLabel={t("common:actions.back")}
-                onPress={() => setPickingTime(false)}
+                onPress={() => setView("form")}
               />
               <ThemedText type="h3">{t("task.time")}</ThemedText>
             </ThemedView>
@@ -170,10 +200,72 @@ const TaskFormSheet = forwardRef<TaskFormSheetRef, TaskFormSheetProps>(
               label={t("form.done")}
               onPress={() => {
                 setDueTime(pendingTime);
-                setPickingTime(false);
+                setView("form");
               }}
             />
           </BottomSheetView>
+        ) : view === "people" ? (
+          <BottomSheetScrollView
+            contentContainerStyle={tw`px-4 pb-6 pt-2 gap-3`}
+            keyboardShouldPersistTaps="handled"
+          >
+            <ThemedView style={tw`flex-row items-center gap-2`}>
+              <IconButton
+                icon="arrow-left"
+                accessibilityLabel={t("common:actions.back")}
+                onPress={() => setView("form")}
+              />
+              <ThemedText type="h3">{t("task.for")}</ThemedText>
+            </ThemedView>
+            {people.length > 6 && (
+              <TextInput
+                bottomSheet
+                variant="outlined"
+                placeholder={t("common:actions.search")}
+                value={search}
+                onChangeText={setSearch}
+                importantForAutofill="no"
+                autoComplete="off"
+              />
+            )}
+            <ThemedView>
+              {shownPeople.map((u) =>
+                isEdit ? (
+                  <RadioButton
+                    key={u.id}
+                    label={personName(u)}
+                    selected={pendingIds.includes(u.id)}
+                    onPress={() => togglePending(u.id)}
+                  />
+                ) : (
+                  <Checkbox
+                    key={u.id}
+                    label={personName(u)}
+                    value={pendingIds.includes(u.id)}
+                    onValueChange={() => togglePending(u.id)}
+                  />
+                ),
+              )}
+              {!shownPeople.length && (
+                <ThemedText type="body2" style={tw`text-gray-500 py-4`}>
+                  {t("task.noPeopleMatch")}
+                </ThemedText>
+              )}
+            </ThemedView>
+            <Button
+              label={
+                !isEdit && pendingIds.length > 1
+                  ? t("task.pickCount", { count: pendingIds.length })
+                  : t("form.done")
+              }
+              disabled={!pendingIds.length}
+              onPress={() => {
+                setAssigneeIds(pendingIds);
+                setError(undefined);
+                setView("form");
+              }}
+            />
+          </BottomSheetScrollView>
         ) : (
           <BottomSheetScrollView
             contentContainerStyle={tw`px-4 pb-8 pt-2 gap-4`}
@@ -204,21 +296,13 @@ const TaskFormSheet = forwardRef<TaskFormSheetRef, TaskFormSheetProps>(
             />
 
             <ThemedView style={tw`gap-2`}>
-              <ThemedText type="small" style={tw`text-gray-500`}>
-                {t("task.for")}
-              </ThemedText>
-              <ThemedView style={tw`flex-row flex-wrap gap-2`}>
-                {people.map((u) => (
-                  <Chip
-                    key={u.id}
-                    variant="filter"
-                    label={personName(u)}
-                    selected={assigneeIds.includes(u.id)}
-                    disabled={!canEdit}
-                    onPress={() => toggleAssignee(u.id)}
-                  />
-                ))}
-              </ThemedView>
+              <PeopleField
+                label={t("task.for")}
+                names={assigneeIds.map(nameOf).filter(Boolean)}
+                placeholder={t("task.pickPeople")}
+                disabled={!canEdit || people.length <= 1}
+                onPress={openPeople}
+              />
               {!isAdmin && (
                 <ThemedText type="small" style={tw`text-gray-500`}>
                   {t("task.onlyYou")}
@@ -280,7 +364,7 @@ const TaskFormSheet = forwardRef<TaskFormSheetRef, TaskFormSheetProps>(
                   accessibilityHint={dueTime ? t("form.changeTime") : undefined}
                   onPress={() => {
                     setPendingTime(dueTime ?? "12:00");
-                    setPickingTime(true);
+                    setView("time");
                   }}
                 />
               </ThemedView>

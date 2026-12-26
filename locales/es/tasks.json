@@ -124,7 +124,11 @@
     "doneStatus": "Hecha",
     "openHint": "Abre la tarea",
     "markDoneLabel": "Marcar «{{title}}» como hecha",
-    "markPendingLabel": "Marcar «{{title}}» como pendiente"
+    "markPendingLabel": "Marcar «{{title}}» como pendiente",
+    "pickPeople": "Elige a quién",
+    "noPeopleMatch": "Nadie coincide con la búsqueda",
+    "pickCount_one": "Listo",
+    "pickCount_other": "Listo · {{count}} personas"
   },
   "lists": {
     "new": "Nueva lista",
@@ -172,13 +176,19 @@
     "stepPlaceholder": "Paso {{n}}",
     "addStep": "Agregar paso",
     "valueType": {
+      "NONE": "Nada",
+      "NUMBER": "Un número",
+      "TEXT": "Un texto"
+    },
+    "valueTypeSummary": {
       "NONE": "Solo marcar",
-      "NUMBER": "Pedir número",
-      "TEXT": "Pedir texto"
+      "NUMBER": "Pide un número",
+      "TEXT": "Pide un texto"
     },
     "save": "Guardar",
     "delete": "Eliminar lista",
-    "deleteConfirm": "¿Eliminar esta lista? Se queda en el historial.",
+    "deleteTitle": "¿Eliminar esta lista?",
+    "deleteMessage": "Ya no aparecerá en los próximos días. Lo que ya se hizo se queda en el historial.",
     "nameRequired": "Escribe un nombre",
     "whoRequired": "Elige al menos un rol o una persona",
     "stepsRequired": "Agrega al menos un paso",
@@ -201,7 +211,18 @@
     "moveStepDown": "Bajar paso {{n}}",
     "changeTime": "Cambia la hora límite",
     "stepWhat": "Nombre y pasos",
-    "roles": "Roles"
+    "roles": "Roles",
+    "newStep": "Nuevo paso",
+    "editStep": "Editar paso",
+    "stepText": "Qué hay que hacer",
+    "stepTextPlaceholder": "Ej. Encender la cafetera",
+    "stepTextRequired": "Escribe qué hay que hacer",
+    "stepAsks": "Al marcar este paso, pedir:",
+    "removeStep": "Quitar paso",
+    "noSteps": "Todavía no hay pasos. Agrega el primero.",
+    "reorderHint": "Mantén presionado un paso para cambiar el orden.",
+    "discardMessage": "Lo que cambiaste en esta lista no se guardará.",
+    "keepEditing": "Seguir editando"
   },
   "history": {
     "empty": "No hay listas ni tareas este día",

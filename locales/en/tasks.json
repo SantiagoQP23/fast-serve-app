@@ -124,7 +124,11 @@
     "doneStatus": "Done",
     "openHint": "Opens the task",
     "markDoneLabel": "Mark “{{title}}” as done",
-    "markPendingLabel": "Mark “{{title}}” as pending"
+    "markPendingLabel": "Mark “{{title}}” as pending",
+    "pickPeople": "Choose who",
+    "noPeopleMatch": "No one matches the search",
+    "pickCount_one": "Done",
+    "pickCount_other": "Done · {{count}} people"
   },
   "lists": {
     "new": "New list",
@@ -172,13 +176,19 @@
     "stepPlaceholder": "Step {{n}}",
     "addStep": "Add step",
     "valueType": {
+      "NONE": "Nothing",
+      "NUMBER": "A number",
+      "TEXT": "Some text"
+    },
+    "valueTypeSummary": {
       "NONE": "Tick only",
-      "NUMBER": "Ask a number",
-      "TEXT": "Ask a text"
+      "NUMBER": "Asks for a number",
+      "TEXT": "Asks for some text"
     },
     "save": "Save",
     "delete": "Delete list",
-    "deleteConfirm": "Delete this list? It stays in the history.",
+    "deleteTitle": "Delete this list?",
+    "deleteMessage": "It won't show up on the coming days. What was already done stays in the history.",
     "nameRequired": "Enter a name",
     "whoRequired": "Choose at least one role or person",
     "stepsRequired": "Add at least one step",
@@ -201,7 +211,18 @@
     "moveStepDown": "Move step {{n}} down",
     "changeTime": "Changes the deadline",
     "stepWhat": "Name and steps",
-    "roles": "Roles"
+    "roles": "Roles",
+    "newStep": "New step",
+    "editStep": "Edit step",
+    "stepText": "What to do",
+    "stepTextPlaceholder": "E.g. Turn on the coffee machine",
+    "stepTextRequired": "Write what to do",
+    "stepAsks": "When this step is ticked, ask for:",
+    "removeStep": "Remove step",
+    "noSteps": "No steps yet. Add the first one.",
+    "reorderHint": "Press and hold a step to reorder it.",
+    "discardMessage": "Your changes to this list won't be saved.",
+    "keepEditing": "Keep editing"
   },
   "history": {
     "empty": "No lists or tasks this day",

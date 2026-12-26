@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  Alert,
   BackHandler,
   Keyboard,
   KeyboardAvoidingView,
@@ -8,15 +7,12 @@ import {
   Platform,
   ScrollView,
 } from "react-native";
+import { ScrollViewContainer } from "react-native-reorderable-list";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "@/core/i18n/hooks/useTranslation";
-import {
-  TaskFrequency,
-  TaskListInput,
-  TaskValueType,
-} from "@/core/tasks/models/task.model";
+import { TaskFrequency, TaskListInput } from "@/core/tasks/models/task.model";
 import { TasksService } from "@/core/tasks/services/tasks.service";
 import tw from "@/presentation/theme/lib/tailwind";
 import { ScreenLayout } from "@/presentation/theme/layout/screen-layout";
@@ -25,6 +21,7 @@ import { ThemedView } from "@/presentation/theme/components/themed-view";
 import Button from "@/presentation/theme/components/button";
 import ProgressBar from "@/presentation/theme/components/progress-bar";
 import Skeleton from "@/presentation/theme/components/skeleton";
+import DialogModal from "@/presentation/theme/components/dialog-modal";
 import {
   TASKS_QUERY_KEY,
   useTaskListMutations,
@@ -50,7 +47,7 @@ const emptyForm = (): TaskListInput => ({
   isActive: true,
   roles: [],
   userIds: [],
-  items: [{ text: "", valueType: TaskValueType.NONE }],
+  items: [],
 });
 
 const animateLayout = () =>
@@ -81,6 +78,10 @@ export default function TaskListFormScreen() {
   const [error, setError] = useState<string | undefined>();
   const initial = useRef(JSON.stringify(emptyForm()));
   const leaving = useRef(false);
+  /** The navigation held back while the discard dialog is open. */
+  const pendingLeave = useRef<any>(null);
+  const [showDiscard, setShowDiscard] = useState(false);
+  const [showDelete, setShowDelete] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
   const insets = useSafeAreaInsets();
 
@@ -190,22 +191,16 @@ export default function TaskListFormScreen() {
     );
   };
 
-  const confirmDelete = () =>
+  /** The dialog stays open (loading) until the list is gone. */
+  const deleteList = () =>
     id &&
-    Alert.alert(t("form.deleteConfirm"), undefined, [
-      { text: t("common:actions.cancel"), style: "cancel" },
-      {
-        text: t("form.delete"),
-        style: "destructive",
-        onPress: () =>
-          remove.mutate(id, {
-            onSuccess: () => {
-              leaving.current = true;
-              router.back();
-            },
-          }),
+    remove.mutate(id, {
+      onSuccess: () => {
+        setShowDelete(false);
+        leaving.current = true;
+        router.back();
       },
-    ]);
+    });
 
   /** Goes one step back inside the form; false when there's nowhere to go. */
   const stepBack = () => {
@@ -240,20 +235,17 @@ export default function TaskListFormScreen() {
       if (stepBackRef.current()) return e.preventDefault();
       if (JSON.stringify(form) === initial.current) return;
       e.preventDefault();
-      Alert.alert(t("form.discardConfirm"), undefined, [
-        { text: t("common:actions.cancel"), style: "cancel" },
-        {
-          text: t("form.discard"),
-          style: "destructive",
-          onPress: () => {
-            leaving.current = true;
-            navigation.dispatch(e.data.action);
-          },
-        },
-      ]);
+      pendingLeave.current = e.data.action;
+      setShowDiscard(true);
     });
     return unsubscribe;
-  }, [navigation, form, t]);
+  }, [navigation, form]);
+
+  const discard = () => {
+    setShowDiscard(false);
+    leaving.current = true;
+    if (pendingLeave.current) navigation.dispatch(pendingLeave.current);
+  };
 
   if (isEdit && listQuery.isLoading)
     return (
@@ -303,7 +295,7 @@ export default function TaskListFormScreen() {
           </ThemedView>
         )}
 
-        <ScrollView
+        <ScrollViewContainer
           ref={scrollRef}
           contentContainerStyle={tw`px-4 pt-4 pb-8 gap-6`}
           keyboardShouldPersistTaps="handled"
@@ -328,11 +320,11 @@ export default function TaskListFormScreen() {
               set={set}
               isEdit={isEdit}
               onEdit={editPart}
-              onDelete={isEdit ? confirmDelete : undefined}
+              onDelete={isEdit ? () => setShowDelete(true) : undefined}
               deleting={remove.isPending}
             />
           )}
-        </ScrollView>
+        </ScrollViewContainer>
 
         <ThemedView
           style={[
@@ -378,6 +370,31 @@ export default function TaskListFormScreen() {
           </ThemedView>
         </ThemedView>
       </ScreenLayout>
+
+      <DialogModal
+        visible={showDelete}
+        title={t("form.deleteTitle")}
+        message={t("form.deleteMessage")}
+        confirmLabel={t("form.delete")}
+        confirmVariant="destructive"
+        loading={remove.isPending}
+        onConfirm={deleteList}
+        onCancel={() => setShowDelete(false)}
+      />
+
+      <DialogModal
+        visible={showDiscard}
+        title={t("form.discardConfirm")}
+        message={t("form.discardMessage")}
+        confirmLabel={t("form.discard")}
+        cancelLabel={t("form.keepEditing")}
+        confirmVariant="destructive"
+        onConfirm={discard}
+        onCancel={() => {
+          setShowDiscard(false);
+          pendingLeave.current = null;
+        }}
+      />
     </KeyboardAvoidingView>
   );
 }
