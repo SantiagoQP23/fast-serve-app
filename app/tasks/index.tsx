@@ -14,7 +14,6 @@ import Button from "@/presentation/theme/components/button";
 import Chip from "@/presentation/theme/components/chip";
 import Icon from "@/presentation/theme/components/icon";
 import IconButton from "@/presentation/theme/components/icon-button";
-import Checkbox from "@/presentation/theme/components/checkbox";
 import Label from "@/presentation/theme/components/label";
 import Skeleton from "@/presentation/theme/components/skeleton";
 import DatePicker from "@/presentation/theme/components/date-picker";
@@ -23,7 +22,6 @@ import {
   useTaskListMutations,
   useTaskLists,
   useTaskRoles,
-  useTaskTemplates,
   useTaskToggle,
   useTasksHistory,
   useTasksList,
@@ -31,6 +29,9 @@ import {
 } from "@/presentation/tasks/hooks/useTasks";
 import RunCard from "@/presentation/tasks/components/run-card";
 import TaskRow from "@/presentation/tasks/components/task-row";
+import SuggestedListsSheet, {
+  SuggestedListsSheetRef,
+} from "@/presentation/tasks/components/suggested-lists-sheet";
 import TaskFormSheet, {
   TaskFormSheetRef,
 } from "@/presentation/tasks/components/task-form-sheet";
@@ -379,10 +380,8 @@ function ListsTab() {
     isRefetching,
   } = useTaskLists();
   const empty = !isLoading && lists?.length === 0;
-  const templates = useTaskTemplates(empty);
-  const { fromTemplates, reorder } = useTaskListMutations();
-  const [picked, setPicked] = useState<string[] | null>(null);
-  const selected = picked ?? templates.data?.map((tpl) => tpl.key) ?? [];
+  const { reorder } = useTaskListMutations();
+  const suggestedRef = useRef<SuggestedListsSheetRef>(null);
   /** Ids in the new order while "Ordenar" is on; null when it's off. */
   const [draft, setDraft] = useState<string[] | null>(null);
   const ordering = draft !== null;
@@ -433,56 +432,24 @@ function ListsTab() {
         )}
 
         {empty && (
-          <ThemedView style={tw`gap-3 mt-2`}>
-            <ThemedText type="h4">{t("lists.empty")}</ThemedText>
-            <ThemedText type="body2" style={tw`text-gray-500`}>
-              {t("lists.emptyDescription")}
-            </ThemedText>
-            {templates.isLoading && <Skeleton style={tw`h-40 rounded-md`} />}
-            {templates.data?.map((tpl) => (
-              <Checkbox
-                key={tpl.key}
-                value={selected.includes(tpl.key)}
-                onValueChange={(on) =>
-                  setPicked(
-                    on
-                      ? [...selected, tpl.key]
-                      : selected.filter((key) => key !== tpl.key),
-                  )
-                }
-                label={tpl.name}
-                trailing={
-                  <ThemedText
-                    type="small"
-                    style={tw`text-gray-500 text-right shrink`}
-                  >
-                    {whoLabel(t, tpl.roles, [])} ·{" "}
-                    {t("lists.steps", { count: tpl.items.length })}
-                  </ThemedText>
-                }
-              />
-            ))}
-            {!!templates.data?.length && (
-              <ThemedText type="small" style={tw`text-gray-500`}>
-                {t("lists.editLater")}
-              </ThemedText>
-            )}
-            <Button
-              label={
-                selected.length
-                  ? t("lists.createSelected", { count: selected.length })
-                  : t("lists.pickOne")
-              }
-              disabled={!selected.length}
-              loading={fromTemplates.isPending}
-              onPress={() => fromTemplates.mutate(selected)}
-            />
-            <Button
-              variant="outline"
-              label={t("lists.fromScratch")}
-              onPress={() => router.push("/tasks/list-form")}
-            />
-          </ThemedView>
+          <EmptyState
+            title={t("lists.empty")}
+            description={t("lists.emptyDescription")}
+            action={
+              <ThemedView style={tw`self-stretch gap-3 mt-2`}>
+                <Button
+                  leftIcon="sparkles"
+                  label={t("lists.suggested")}
+                  onPress={() => suggestedRef.current?.present()}
+                />
+                <Button
+                  variant="outline"
+                  label={t("lists.fromScratch")}
+                  onPress={() => router.push("/tasks/list-form")}
+                />
+              </ThemedView>
+            }
+          />
         )}
 
         {!!ordered?.length && (
@@ -613,6 +580,8 @@ function ListsTab() {
           onPress={() => router.push("/tasks/list-form")}
         />
       )}
+
+      <SuggestedListsSheet ref={suggestedRef} />
     </>
   );
 }

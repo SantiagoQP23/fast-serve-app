@@ -134,7 +134,7 @@
     "new": "New list",
     "edit": "Edit list",
     "empty": "No lists yet",
-    "emptyDescription": "Create opening, closing or cleaning lists for each role. You can start with these:",
+    "emptyDescription": "Create opening, closing or cleaning lists so each role knows what to do every day.",
     "fromScratch": "Start from scratch",
     "templates": "Templates",
     "inactive": "Paused",
@@ -151,7 +151,10 @@
     "cancelOrder": "Cancel",
     "orderHint": "This is the order the whole team sees in Today.",
     "moveUp": "Move {{name}} up",
-    "moveDown": "Move {{name}} down"
+    "moveDown": "Move {{name}} down",
+    "suggested": "Suggested lists",
+    "suggestedDescription": "Opening, closing, cleaning and inventory lists for each role. Untick the ones you don't need.",
+    "suggestedError": "Couldn't load the suggestions. Check the connection."
   },
   "form": {
     "name": "Name",

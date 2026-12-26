@@ -134,7 +134,7 @@
     "new": "Nueva lista",
     "edit": "Editar lista",
     "empty": "Todavía no hay listas",
-    "emptyDescription": "Crea listas de apertura, cierre o limpieza para cada rol. Puedes empezar con estas:",
+    "emptyDescription": "Crea listas de apertura, cierre o limpieza para que cada rol sepa qué hacer cada día.",
     "fromScratch": "Empezar de cero",
     "templates": "Plantillas",
     "inactive": "Pausada",
@@ -151,7 +151,10 @@
     "cancelOrder": "Cancelar",
     "orderHint": "Este orden es el que ve todo el equipo en Hoy.",
     "moveUp": "Subir {{name}}",
-    "moveDown": "Bajar {{name}}"
+    "moveDown": "Bajar {{name}}",
+    "suggested": "Listas sugeridas",
+    "suggestedDescription": "Listas de apertura, cierre, limpieza e inventario para cada rol. Quita las que no necesites.",
+    "suggestedError": "No se pudieron cargar las sugerencias. Revisa la conexión."
   },
   "form": {
     "name": "Nombre",
