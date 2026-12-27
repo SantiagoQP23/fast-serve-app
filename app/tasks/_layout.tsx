@@ -30,6 +30,7 @@ export default function TasksLayout() {
     >
       <Stack.Screen name="index" options={options} />
       <Stack.Screen name="run/[id]" options={options} />
+      <Stack.Screen name="lists" options={options} />
       <Stack.Screen name="list-form" options={options} />
     </Stack>
   );

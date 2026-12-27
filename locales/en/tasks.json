@@ -2,16 +2,10 @@
   "title": "Tasks",
   "manageTitle": "Lists and tasks",
   "tabs": {
-    "today": "Today",
-    "lists": "Lists",
-    "history": "History"
+    "lists": "Lists"
   },
   "card": {
-    "title": "Today's tasks",
-    "seeAll": "See all",
-    "progress": "{{done}} of {{total}}",
-    "moreTasks_one": "1 more task",
-    "moreTasks_other": "{{count}} more tasks"
+    "progress": "{{done}} of {{total}}"
   },
   "status": {
     "PENDING": "To do",
@@ -65,7 +59,6 @@
     "cashier": "Cashiers"
   },
   "today": {
-    "lists": "Lists",
     "myTasks": "My tasks",
     "empty": "You have no tasks today",
     "emptyDescription": "Your role's lists and the tasks assigned to you show up here.",
@@ -231,10 +224,7 @@
   },
   "history": {
     "empty": "No lists or tasks this day",
-    "tasks": "Tasks of the day",
-    "lists": "Lists",
-    "previousDay": "Previous day",
-    "nextDay": "Next day"
+    "tasks": "Tasks of the day"
   },
   "settings": {
     "group": "Tasks",

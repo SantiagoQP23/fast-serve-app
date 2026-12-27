@@ -12,6 +12,7 @@ import {
   ColorValue,
   Pressable,
   useWindowDimensions,
+  View,
 } from "react-native";
 import {
   useOrderCreatedListener,
@@ -30,12 +31,18 @@ import { ThemedText } from "@/presentation/theme/components/themed-text";
 import { useResponsiveLayout } from "@/presentation/shared/hooks/useResponsiveLayout";
 import { usePalette } from "@/presentation/theme/store/useThemeStore";
 import CashRegistersButton from "@/presentation/cash-sessions/components/cash-registers-button";
+import TasksButton from "@/presentation/tasks/components/tasks-button";
 
 // The draft order/sale shows as a section on Home (DraftOrderSection);
 // unprinted tickets and unsynced changes as pills under the tabs
 // (PendingStatusRow)
 export function MyOrdersHeaderRight() {
-  return <CashRegistersButton />;
+  return (
+    <View style={tw`flex-row items-center gap-2`}>
+      <TasksButton />
+      <CashRegistersButton />
+    </View>
+  );
 }
 
 // Bottom tab bar sizing. The bar sets its own height (instead of the default

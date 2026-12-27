@@ -50,7 +50,7 @@ export default function ManageScreen() {
       description: isAdmin
         ? t("manage.descriptions.tasksAdmin")
         : t("manage.descriptions.tasks"),
-      onPress: () => router.push(isAdmin ? "/tasks?tab=lists" : "/tasks"),
+      onPress: () => router.push(isAdmin ? "/tasks/lists" : "/tasks"),
     },
     ...(isAdmin
       ? [

@@ -2,16 +2,10 @@
   "title": "Tareas",
   "manageTitle": "Listas y tareas",
   "tabs": {
-    "today": "Hoy",
-    "lists": "Listas",
-    "history": "Historial"
+    "lists": "Listas"
   },
   "card": {
-    "title": "Tareas de hoy",
-    "seeAll": "Ver todo",
-    "progress": "{{done}} de {{total}}",
-    "moreTasks_one": "1 tarea más",
-    "moreTasks_other": "{{count}} tareas más"
+    "progress": "{{done}} de {{total}}"
   },
   "status": {
     "PENDING": "Por hacer",
@@ -65,7 +59,6 @@
     "cashier": "Caja"
   },
   "today": {
-    "lists": "Listas",
     "myTasks": "Mis tareas",
     "empty": "No tienes tareas para hoy",
     "emptyDescription": "Aquí aparecen las listas de tu rol y las tareas que te asignen.",
@@ -231,10 +224,7 @@
   },
   "history": {
     "empty": "No hay listas ni tareas este día",
-    "tasks": "Tareas del día",
-    "lists": "Listas",
-    "previousDay": "Día anterior",
-    "nextDay": "Día siguiente"
+    "tasks": "Tareas del día"
   },
   "settings": {
     "group": "Tareas",
