@@ -11,14 +11,25 @@ import { ScrollViewContainer } from "react-native-reorderable-list";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
+import type { BottomSheetMethods } from "@expo/ui/community/bottom-sheet";
 import { useTranslation } from "@/core/i18n/hooks/useTranslation";
-import { TaskFrequency, TaskListInput } from "@/core/tasks/models/task.model";
+import {
+  TaskFrequency,
+  TaskListInput,
+  TaskListStep,
+} from "@/core/tasks/models/task.model";
 import { TasksService } from "@/core/tasks/services/tasks.service";
 import tw from "@/presentation/theme/lib/tailwind";
 import { ScreenLayout } from "@/presentation/theme/layout/screen-layout";
 import { ThemedText } from "@/presentation/theme/components/themed-text";
 import { ThemedView } from "@/presentation/theme/components/themed-view";
 import Button from "@/presentation/theme/components/button";
+import IconButtonGroup from "@/presentation/theme/components/icon-button-group";
+import ActionsBottomSheet from "@/presentation/theme/components/actions-bottom-sheet";
+import TextFieldBottomSheet, {
+  type TextFieldBottomSheetRef,
+} from "@/presentation/theme/components/text-field-bottom-sheet";
+import { ThemedBottomSheetModal } from "@/presentation/theme/components/themed-bottom-sheet-modal";
 import ProgressBar from "@/presentation/theme/components/progress-bar";
 import Skeleton from "@/presentation/theme/components/skeleton";
 import DialogModal from "@/presentation/theme/components/dialog-modal";
@@ -33,7 +44,13 @@ import {
 } from "@/presentation/tasks/components/list-form/constants";
 import WhoStep from "@/presentation/tasks/components/list-form/who-step";
 import WhenStep from "@/presentation/tasks/components/list-form/when-step";
-import WhatStep from "@/presentation/tasks/components/list-form/what-step";
+import WhatStep, {
+  ReorderableSteps,
+  withStep,
+} from "@/presentation/tasks/components/list-form/what-step";
+import StepSheet, {
+  StepSheetRef,
+} from "@/presentation/tasks/components/list-form/step-sheet";
 import ReviewStep from "@/presentation/tasks/components/list-form/review-step";
 
 const emptyForm = (): TaskListInput => ({
@@ -62,8 +79,11 @@ const STEP_TITLE: Record<ListFormStep, string> = {
 
 /**
  * Create or edit a recurring list (owner/admin), one step at a time:
- * name and steps → who → when → review. Editing opens on the review and each
- * part opens just its step.
+ * name and steps → who → when → review. Editing opens on the review, titled
+ * with the list's name: steps are added from the header and opened one by
+ * one, who and when open just their step, and the ⋮ menu reorders the steps,
+ * renames, pauses or deletes the list. Everything but deleting waits for
+ * Guardar cambios.
  */
 export default function TaskListFormScreen() {
   const { t } = useTranslation(["tasks", "common"]);
@@ -76,13 +96,20 @@ export default function TaskListFormScreen() {
   /** A step opened from the review goes back to it instead of moving on. */
   const [returnToReview, setReturnToReview] = useState(false);
   const [error, setError] = useState<string | undefined>();
-  const initial = useRef(JSON.stringify(emptyForm()));
+  /** The form as loaded (or empty), to tell whether anything changed. */
+  const [initial, setInitial] = useState(() => JSON.stringify(emptyForm()));
   const leaving = useRef(false);
   /** The navigation held back while the discard dialog is open. */
   const pendingLeave = useRef<any>(null);
   const [showDiscard, setShowDiscard] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
+  /** The steps as they were when Ordenar pasos opened; set while reordering. */
+  const [reorderFrom, setReorderFrom] = useState<TaskListStep[] | null>(null);
+  const reordering = !!reorderFrom;
   const scrollRef = useRef<ScrollView>(null);
+  const moreSheetRef = useRef<BottomSheetMethods>(null);
+  const renameSheetRef = useRef<TextFieldBottomSheetRef>(null);
+  const stepSheetRef = useRef<StepSheetRef>(null);
   const insets = useSafeAreaInsets();
 
   const listQuery = useQuery({
@@ -112,13 +139,59 @@ export default function TaskListFormScreen() {
         valueType: item.valueType,
       })),
     };
-    initial.current = JSON.stringify(loaded);
+    setInitial(JSON.stringify(loaded));
     setForm(loaded);
   }, [listQuery.data]);
 
+  const editingReview = isEdit && step === "review" && !reordering;
+  const listName = form.name.trim();
+
   useLayoutEffect(() => {
-    navigation.setOptions({ title: isEdit ? t("lists.edit") : t("lists.new") });
-  }, [navigation, isEdit, t]);
+    navigation.setOptions({
+      title: reordering
+        ? t("form.reorderSteps")
+        : isEdit
+          ? listName
+          : t("lists.new"),
+      headerRight: reordering
+        ? () => (
+            <Button
+              size="small"
+              label={t("form.done")}
+              onPress={() => {
+                animateLayout();
+                setReorderFrom(null);
+              }}
+            />
+          )
+        : editingReview && listQuery.data
+          ? () => (
+              <IconButtonGroup
+                items={[
+                  {
+                    icon: "plus",
+                    accessibilityLabel: t("form.addStep"),
+                    onPress: () => stepSheetRef.current?.present(),
+                  },
+                  {
+                    icon: "ellipsis-vertical",
+                    accessibilityLabel: t("common:actions.more"),
+                    onPress: () => moreSheetRef.current?.present(),
+                  },
+                ]}
+              />
+            )
+          : undefined,
+    });
+  }, [
+    navigation,
+    isEdit,
+    t,
+    reordering,
+    editingReview,
+    listName,
+    listQuery.data,
+  ]);
 
   const set = (changes: Partial<TaskListInput>) => {
     setError(undefined);
@@ -172,6 +245,8 @@ export default function TaskListFormScreen() {
     const missing = (["what", "who", "when"] as const).find((part) =>
       problemIn(part),
     );
+    // Editing, the name and steps are fixed right here on the review.
+    if (missing === "what" && isEdit) return setError(problemIn(missing));
     if (missing) {
       setReturnToReview(true);
       goTo(missing);
@@ -202,8 +277,23 @@ export default function TaskListFormScreen() {
       },
     });
 
+  const startReorder = () => {
+    moreSheetRef.current?.dismiss();
+    animateLayout();
+    setError(undefined);
+    setReorderFrom(form.items);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
+
   /** Goes one step back inside the form; false when there's nowhere to go. */
   const stepBack = () => {
+    // Leaving Ordenar pasos without Listo puts the steps back.
+    if (reorderFrom) {
+      animateLayout();
+      set({ items: reorderFrom });
+      setReorderFrom(null);
+      return true;
+    }
     if (step !== "review" && returnToReview) {
       setReturnToReview(false);
       goTo("review");
@@ -233,13 +323,13 @@ export default function TaskListFormScreen() {
     const unsubscribe = navigation.addListener("beforeRemove", (e) => {
       if (leaving.current) return;
       if (stepBackRef.current()) return e.preventDefault();
-      if (JSON.stringify(form) === initial.current) return;
+      if (JSON.stringify(form) === initial) return;
       e.preventDefault();
       pendingLeave.current = e.data.action;
       setShowDiscard(true);
     });
     return unsubscribe;
-  }, [navigation, form]);
+  }, [navigation, form, initial]);
 
   const discard = () => {
     setShowDiscard(false);
@@ -275,6 +365,9 @@ export default function TaskListFormScreen() {
   const total = LIST_FORM_STEPS.length;
   const onReview = step === "review";
   const showBack = !isEdit && !returnToReview && index > 0;
+  const dirty = JSON.stringify(form) !== initial;
+  // Editing, Guardar cambios shows up once something changed.
+  const showFooter = !reordering && (!editingReview || dirty || !!error);
 
   return (
     <KeyboardAvoidingView
@@ -300,76 +393,152 @@ export default function TaskListFormScreen() {
           contentContainerStyle={tw`px-4 pt-4 pb-8 gap-6`}
           keyboardShouldPersistTaps="handled"
         >
-          <ThemedText type="h3" accessibilityRole="header">
-            {t(STEP_TITLE[step])}
-          </ThemedText>
-
-          {step === "what" && (
-            <WhatStep
-              form={form}
-              set={set}
-              isEdit={isEdit}
-              autoFocus={!isEdit && !form.name}
-            />
+          {!editingReview && !reordering && (
+            <ThemedText type="h3" accessibilityRole="header">
+              {t(STEP_TITLE[step])}
+            </ThemedText>
           )}
-          {step === "who" && <WhoStep form={form} set={set} />}
-          {step === "when" && <WhenStep form={form} set={set} />}
-          {onReview && (
-            <ReviewStep
-              form={form}
-              set={set}
-              isEdit={isEdit}
-              onEdit={editPart}
-              onDelete={isEdit ? () => setShowDelete(true) : undefined}
-              deleting={remove.isPending}
+
+          {reordering ? (
+            <ReorderableSteps
+              steps={form.items}
+              onChange={(items) => set({ items })}
             />
+          ) : (
+            <>
+              {step === "what" && (
+                <WhatStep form={form} set={set} autoFocus={!form.name} />
+              )}
+              {step === "who" && <WhoStep form={form} set={set} />}
+              {step === "when" && <WhenStep form={form} set={set} />}
+              {onReview && (
+                <ReviewStep
+                  form={form}
+                  set={set}
+                  isEdit={isEdit}
+                  onEdit={editPart}
+                  onPressStep={(item, at) =>
+                    stepSheetRef.current?.present(item, at)
+                  }
+                />
+              )}
+            </>
           )}
         </ScrollViewContainer>
 
-        <ThemedView
-          style={[
-            tw`px-4 pt-3 gap-2 border-t border-divider`,
-            { paddingBottom: insets.bottom + 12 },
-          ]}
-        >
-          {error && (
-            <ThemedText
-              type="small"
-              style={tw`text-red-700`}
-              accessibilityLiveRegion="assertive"
-            >
-              {error}
-            </ThemedText>
-          )}
-          <ThemedView style={tw`flex-row items-center gap-3`}>
-            {showBack && (
-              <Button
-                variant="text"
-                label={t("common:actions.back")}
-                onPress={() => goTo(LIST_FORM_STEPS[index - 1])}
-              />
+        {showFooter && (
+          <ThemedView
+            style={[
+              tw`px-4 pt-3 gap-2 border-t border-divider`,
+              { paddingBottom: insets.bottom + 12 },
+            ]}
+          >
+            {error && (
+              <ThemedText
+                type="small"
+                style={tw`text-red-700`}
+                accessibilityLiveRegion="assertive"
+              >
+                {error}
+              </ThemedText>
             )}
-            <ThemedView style={tw`flex-1`}>
-              {onReview ? (
+            <ThemedView style={tw`flex-row items-center gap-3`}>
+              {showBack && (
                 <Button
-                  label={isEdit ? t("form.saveChanges") : t("form.create")}
-                  loading={save.isPending}
-                  onPress={submit}
-                />
-              ) : (
-                <Button
-                  label={
-                    returnToReview
-                      ? t("form.backToReview")
-                      : t("common:actions.next")
-                  }
-                  onPress={next}
+                  variant="text"
+                  label={t("common:actions.back")}
+                  onPress={() => goTo(LIST_FORM_STEPS[index - 1])}
                 />
               )}
+              <ThemedView style={tw`flex-1`}>
+                {onReview ? (
+                  <Button
+                    label={isEdit ? t("form.saveChanges") : t("form.create")}
+                    loading={save.isPending}
+                    onPress={submit}
+                  />
+                ) : (
+                  <Button
+                    label={
+                      returnToReview
+                        ? t("form.backToReview")
+                        : t("common:actions.next")
+                    }
+                    onPress={next}
+                  />
+                )}
+              </ThemedView>
             </ThemedView>
           </ThemedView>
-        </ThemedView>
+        )}
       </ScreenLayout>
+
+      {isEdit && (
+        <>
+          <StepSheet
+            ref={stepSheetRef}
+            onSubmit={(item, at) =>
+              set({ items: withStep(form.items, item, at) })
+            }
+            onRemove={(at) =>
+              set({ items: form.items.filter((_, i) => i !== at) })
+            }
+          />
+
+          <ThemedBottomSheetModal ref={moreSheetRef} enablePanDownToClose>
+            <ActionsBottomSheet
+              title={listName}
+              items={[
+                ...(form.items.length > 1
+                  ? [
+                      {
+                        icon: "arrow-up-down" as const,
+                        label: t("form.reorderSteps"),
+                        onPress: startReorder,
+                      },
+                    ]
+                  : []),
+                {
+                  icon: "pencil",
+                  label: t("form.rename"),
+                  onPress: () => {
+                    moreSheetRef.current?.dismiss();
+                    renameSheetRef.current?.present();
+                  },
+                },
+                {
+                  icon: form.isActive ? "pause" : "play",
+                  label: form.isActive ? t("form.pause") : t("form.resume"),
+                  onPress: () => {
+                    moreSheetRef.current?.dismiss();
+                    set({ isActive: !form.isActive });
+                  },
+                },
+                {
+                  icon: "trash",
+                  label: t("form.delete"),
+                  color: "text-red-600",
+                  onPress: () => {
+                    moreSheetRef.current?.dismiss();
+                    setShowDelete(true);
+                  },
+                },
+              ]}
+            />
+          </ThemedBottomSheetModal>
+
+          <TextFieldBottomSheet
+            ref={renameSheetRef}
+            title={t("form.rename")}
+            value={form.name}
+            placeholder={t("form.namePlaceholder")}
+            maxLength={80}
+            requiredMessage={t("form.nameRequired")}
+            submitLabel={t("form.done")}
+            onSubmit={async (name) => set({ name: name.trim() })}
+          />
+        </>
+      )}
 
       <DialogModal
         visible={showDelete}

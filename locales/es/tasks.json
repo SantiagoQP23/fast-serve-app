@@ -127,7 +127,6 @@
   },
   "lists": {
     "new": "Nueva lista",
-    "edit": "Editar lista",
     "empty": "Todavía no hay listas",
     "emptyDescription": "Crea listas de apertura, cierre o limpieza para que cada rol sepa qué hacer cada día.",
     "fromScratch": "Empezar de cero",
@@ -160,8 +159,6 @@
     "setDueTime": "Poner hora límite",
     "remind": "Recordar 30 minutos antes",
     "remindDescription": "Avisa a quienes la hacen si no está completa.",
-    "active": "Activa",
-    "activeDescription": "Si la pausas, no aparece en los próximos días.",
     "who": "Quién la hace",
     "people": "Personas",
     "addPerson": "Persona",
@@ -186,7 +183,6 @@
     "whoRequired": "Elige al menos un rol o una persona",
     "stepsRequired": "Agrega al menos un paso",
     "daysRequired": "Elige al menos un día",
-    "editNote": "Los cambios también se aplican a la lista de hoy si no está completa.",
     "pickTime": "Hora límite",
     "done": "Listo",
     "pickPeople": "Personas",
@@ -215,7 +211,11 @@
     "noSteps": "Todavía no hay pasos. Agrega el primero.",
     "reorderHint": "Mantén presionado un paso para cambiar el orden.",
     "discardMessage": "Lo que cambiaste en esta lista no se guardará.",
-    "keepEditing": "Seguir editando"
+    "keepEditing": "Seguir editando",
+    "reorderSteps": "Ordenar pasos",
+    "rename": "Cambiar nombre",
+    "pause": "Pausar lista",
+    "resume": "Reanudar lista"
   },
   "history": {
     "empty": "No hay listas ni tareas este día",

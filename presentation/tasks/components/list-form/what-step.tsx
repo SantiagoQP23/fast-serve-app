@@ -24,7 +24,7 @@ import { ListFormStepProps, VALUE_ICONS } from "./constants";
  */
 const draftKeys = new WeakMap<TaskListStep, string>();
 let nextDraftKey = 0;
-const stepKey = (step: TaskListStep) => {
+export const stepKey = (step: TaskListStep) => {
   if (step.id) return step.id;
   let key = draftKeys.get(step);
   if (!key) {
@@ -32,6 +32,17 @@ const stepKey = (step: TaskListStep) => {
     draftKeys.set(step, key);
   }
   return key;
+};
+
+/** The steps with `step` added (no index) or put in place of the one at `index`. */
+export const withStep = (
+  steps: TaskListStep[],
+  step: TaskListStep,
+  index?: number,
+) => {
+  if (index === undefined) return [...steps, step];
+  draftKeys.set(step, stepKey(steps[index]));
+  return steps.map((item, i) => (i === index ? step : item));
 };
 
 /** One step of the list; tapping opens it in the sheet, holding drags it. */
@@ -45,7 +56,7 @@ function StepRow({
   step: TaskListStep;
   index: number;
   isLast: boolean;
-  onPress: () => void;
+  onPress?: () => void;
   onMove: (delta: number) => void;
 }) {
   const { t } = useTranslation("tasks");
@@ -115,30 +126,57 @@ function StepRow({
 }
 
 /**
+ * The steps in a card, in order: tapping one opens it (when `onPressStep` is
+ * given), holding one drags it. Needs a ScrollViewContainer around it.
+ */
+export function ReorderableSteps({
+  steps,
+  onChange,
+  onPressStep,
+}: {
+  steps: TaskListStep[];
+  onChange: (steps: TaskListStep[]) => void;
+  onPressStep?: (step: TaskListStep, index: number) => void;
+}) {
+  const moveStep = (index: number, delta: number) => {
+    const target = index + delta;
+    if (target < 0 || target >= steps.length) return;
+    onChange(reorderItems(steps, index, target));
+  };
+
+  return (
+    <DetailCard style={tw`py-1`}>
+      <NestedReorderableList
+        data={steps}
+        keyExtractor={stepKey}
+        scrollEnabled={false}
+        onReorder={({ from, to }) => onChange(reorderItems(steps, from, to))}
+        renderItem={({ item: step, index }) => (
+          <StepRow
+            step={step}
+            index={index}
+            isLast={index === steps.length - 1}
+            onPress={onPressStep && (() => onPressStep(step, index))}
+            onMove={(delta) => moveStep(index, delta)}
+          />
+        )}
+      />
+    </DetailCard>
+  );
+}
+
+/**
  * Step 1: what the list is called and the steps people tick, in order. Each
  * step is added and edited in its own sheet; holding a row reorders it.
  */
 export default function WhatStep({
   form,
   set,
-  isEdit,
   autoFocus,
-}: ListFormStepProps & { isEdit?: boolean; autoFocus?: boolean }) {
+}: ListFormStepProps & { autoFocus?: boolean }) {
   const { t } = useTranslation(["tasks", "common"]);
   const sheetRef = useRef<StepSheetRef>(null);
   const steps = form.items;
-
-  const moveStep = (index: number, delta: number) => {
-    const target = index + delta;
-    if (target < 0 || target >= steps.length) return;
-    set({ items: reorderItems(steps, index, target) });
-  };
-
-  const saveStep = (step: TaskListStep, index?: number) => {
-    if (index === undefined) return set({ items: [...steps, step] });
-    draftKeys.set(step, stepKey(steps[index]));
-    set({ items: steps.map((item, i) => (i === index ? step : item)) });
-  };
 
   return (
     <ThemedView style={tw`gap-6`}>
@@ -159,31 +197,14 @@ export default function WhatStep({
         <ThemedText type="small" style={tw`text-gray-500`}>
           {t("form.steps")}
         </ThemedText>
-        {isEdit && (
-          <ThemedText type="small" style={tw`text-gray-500`}>
-            {t("form.editNote")}
-          </ThemedText>
-        )}
         {steps.length > 0 ? (
-          <DetailCard style={tw`py-1`}>
-            <NestedReorderableList
-              data={steps}
-              keyExtractor={stepKey}
-              scrollEnabled={false}
-              onReorder={({ from, to }) =>
-                set({ items: reorderItems(steps, from, to) })
-              }
-              renderItem={({ item: step, index }) => (
-                <StepRow
-                  step={step}
-                  index={index}
-                  isLast={index === steps.length - 1}
-                  onPress={() => sheetRef.current?.present(step, index)}
-                  onMove={(delta) => moveStep(index, delta)}
-                />
-              )}
-            />
-          </DetailCard>
+          <ReorderableSteps
+            steps={steps}
+            onChange={(items) => set({ items })}
+            onPressStep={(step, index) =>
+              sheetRef.current?.present(step, index)
+            }
+          />
         ) : (
           <ThemedText type="body2" style={tw`text-gray-500`}>
             {t("form.noSteps")}
@@ -204,7 +225,7 @@ export default function WhatStep({
 
       <StepSheet
         ref={sheetRef}
-        onSubmit={saveStep}
+        onSubmit={(step, index) => set({ items: withStep(steps, step, index) })}
         onRemove={(index) =>
           set({ items: steps.filter((_, i) => i !== index) })
         }

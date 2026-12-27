@@ -127,7 +127,6 @@
   },
   "lists": {
     "new": "New list",
-    "edit": "Edit list",
     "empty": "No lists yet",
     "emptyDescription": "Create opening, closing or cleaning lists so each role knows what to do every day.",
     "fromScratch": "Start from scratch",
@@ -160,8 +159,6 @@
     "setDueTime": "Set a deadline",
     "remind": "Remind 30 minutes before",
     "remindDescription": "Notifies whoever does it if it isn't complete.",
-    "active": "Active",
-    "activeDescription": "When paused, it doesn't show up on the next days.",
     "who": "Who does it",
     "people": "People",
     "addPerson": "Person",
@@ -186,7 +183,6 @@
     "whoRequired": "Choose at least one role or person",
     "stepsRequired": "Add at least one step",
     "daysRequired": "Choose at least one day",
-    "editNote": "Changes also apply to today's list if it isn't complete.",
     "pickTime": "Deadline",
     "done": "Done",
     "pickPeople": "People",
@@ -215,7 +211,11 @@
     "noSteps": "No steps yet. Add the first one.",
     "reorderHint": "Press and hold a step to reorder it.",
     "discardMessage": "Your changes to this list won't be saved.",
-    "keepEditing": "Keep editing"
+    "keepEditing": "Keep editing",
+    "reorderSteps": "Reorder steps",
+    "rename": "Rename",
+    "pause": "Pause list",
+    "resume": "Resume list"
   },
   "history": {
     "empty": "No lists or tasks this day",
