@@ -100,12 +100,12 @@
     "doneBy": "Hecha por {{name}}",
     "new": "Nueva tarea",
     "edit": "Tarea",
-    "titleLabel": "Qué hay que hacer",
-    "noteLabel": "Nota (opcional)",
+    "titlePlaceholder": "Qué hay que hacer",
+    "descriptionPlaceholder": "Descripción (opcional)",
     "for": "Para",
     "me": "Yo",
     "when": "Para cuándo",
-    "pickDate": "Otra fecha",
+    "changeDate": "Cambia el día",
     "time": "Hora",
     "noTime": "Sin hora",
     "assign": "Asignar tarea",
@@ -128,7 +128,9 @@
     "pickPeople": "Elige a quién",
     "noPeopleMatch": "Nadie coincide con la búsqueda",
     "pickCount_one": "Listo",
-    "pickCount_other": "Listo · {{count}} personas"
+    "pickCount_other": "Listo · {{count}} personas",
+    "peopleCount_one": "{{count}} persona",
+    "peopleCount_other": "{{count}} personas"
   },
   "lists": {
     "new": "Nueva lista",

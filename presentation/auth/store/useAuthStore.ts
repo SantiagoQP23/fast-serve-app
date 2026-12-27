@@ -37,6 +37,11 @@ import {
   loadSessionCache,
   saveSessionCache,
 } from "./session-cache";
+import { setUnauthorizedHandler } from "@/core/api/restaurantApi";
+import i18n from "@/core/i18n/i18n.config";
+import { ROUTES } from "@/constants/routes";
+import { router } from "expo-router";
+import { toast } from "sonner-native";
 
 export type AuthStatus = "authenticated" | "unauthenticated" | "checking";
 export type BootstrapStatus = "idle" | "loading" | "success" | "error";
@@ -670,6 +675,45 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     );
   },
 }));
+
+let unauthorizedCheckInFlight: Promise<void> | null = null;
+let sessionConfirmedAt = 0;
+// After the server confirms the token, ignore further 401s for a while so a
+// single endpoint answering 401 doesn't trigger a check on every poll.
+const SESSION_CONFIRMED_GRACE_MS = 30_000;
+
+/**
+ * A request came back 401 while signed in: ask the server whether the token
+ * is still valid. If it isn't, log out and go to the login screen.
+ */
+const handleUnauthorized = () => {
+  if (useAuthStore.getState().status !== "authenticated") return;
+  if (Date.now() - sessionConfirmedAt < SESSION_CONFIRMED_GRACE_MS) return;
+
+  unauthorizedCheckInFlight ??= (async () => {
+    const resp = await authCheckStatus();
+    if (resp.offline) return;
+
+    if (resp.token && resp.user) {
+      sessionConfirmedAt = Date.now();
+      return;
+    }
+
+    if (useAuthStore.getState().status !== "authenticated") return;
+
+    await useAuthStore.getState().changeStatus();
+    toast.error(i18n.t("errors:codes.UNAUTHORIZED"));
+
+    // The tabs layout only redirects while it is focused; leave any screen
+    // pushed on top of it too.
+    if (router.canDismiss()) router.dismissAll();
+    router.replace(ROUTES.AUTH.LOGIN);
+  })().finally(() => {
+    unauthorizedCheckInFlight = null;
+  });
+};
+
+setUnauthorizedHandler(handleUnauthorized);
 
 // Save the session whenever the user or restaurant changes (login, profile
 // edits, restaurant switch), so it can be restored without internet.

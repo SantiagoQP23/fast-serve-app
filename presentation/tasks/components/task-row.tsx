@@ -58,7 +58,7 @@ export default function TaskRow({
       onPress={() => onPress?.(task)}
       disabled={!onPress}
       accessibilityRole={onPress ? "button" : undefined}
-      accessibilityLabel={[task.title, status, subtitle]
+      accessibilityLabel={[task.title, task.note, status, subtitle]
         .filter(Boolean)
         .join(", ")}
       accessibilityHint={onPress ? t("task.openHint") : undefined}
@@ -85,6 +85,15 @@ export default function TaskRow({
         >
           {task.title}
         </ThemedText>
+        {!!task.note && (
+          <ThemedText
+            type="small"
+            numberOfLines={2}
+            style={tw`text-gray-500`}
+          >
+            {task.note}
+          </ThemedText>
+        )}
         <ThemedText type="small" style={tw`text-gray-500`}>
           {subtitle}
         </ThemedText>

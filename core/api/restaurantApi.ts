@@ -33,6 +33,19 @@ declare module "axios" {
  */
 export const API_VERSION = "2";
 
+/**
+ * Called when the server answers 401 (token expired or revoked). The auth
+ * store registers it, so this file doesn't import the store (circular import).
+ */
+let unauthorizedHandler: (() => void) | null = null;
+
+export const setUnauthorizedHandler = (handler: () => void) => {
+  unauthorizedHandler = handler;
+};
+
+// The session check handles its own 401 (it is what the handler calls).
+const SESSION_CHECK_URL = "/auth/auth-renew";
+
 const restaurantApi = axios.create({
   baseURL: `${API_URL}/api`,
   headers: { "X-Api-Version": API_VERSION },
@@ -79,6 +92,14 @@ restaurantApi.interceptors.response.use(
     if (error.config?.showGlobalLoader) {
       useGlobalStore.getState().decrementHttpActiveRequests();
     }
+
+    if (
+      error.response?.status === 401 &&
+      !error.config?.url?.includes(SESSION_CHECK_URL)
+    ) {
+      unauthorizedHandler?.();
+    }
+
     return Promise.reject(error);
   },
 );

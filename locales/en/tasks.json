@@ -100,12 +100,12 @@
     "doneBy": "Done by {{name}}",
     "new": "New task",
     "edit": "Task",
-    "titleLabel": "What needs to be done",
-    "noteLabel": "Note (optional)",
+    "titlePlaceholder": "What needs to be done",
+    "descriptionPlaceholder": "Description (optional)",
     "for": "For",
     "me": "Me",
     "when": "Due",
-    "pickDate": "Other date",
+    "changeDate": "Changes the day",
     "time": "Time",
     "noTime": "No time",
     "assign": "Assign task",
@@ -128,7 +128,9 @@
     "pickPeople": "Choose who",
     "noPeopleMatch": "No one matches the search",
     "pickCount_one": "Done",
-    "pickCount_other": "Done · {{count}} people"
+    "pickCount_other": "Done · {{count}} people",
+    "peopleCount_one": "{{count}} person",
+    "peopleCount_other": "{{count}} people"
   },
   "lists": {
     "new": "New list",
