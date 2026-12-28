@@ -451,7 +451,8 @@
     "fewAvailable_zero": "Ninguna opción está disponible y el grupo pide {{min}}. El mesero no podrá completarlo hasta que haya más.",
     "fewAvailable_one": "Solo hay {{count}} opción disponible y el grupo pide {{min}}. El mesero no podrá completarlo hasta que haya más.",
     "fewAvailable_other": "Solo hay {{count}} opciones disponibles y el grupo pide {{min}}. El mesero no podrá completarlo hasta que haya más.",
-    "fewAvailableTag": "Faltan opciones disponibles"
+    "fewAvailableTag": "Faltan opciones disponibles",
+    "optionCost": "costo {{cost}}"
   },
   "customization": {
     "title": "Personalización",

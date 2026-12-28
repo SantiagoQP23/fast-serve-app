@@ -8,6 +8,8 @@ export interface PurchaseCartLine {
   /** Snapshot of the item when it was added — current stock is re-read from the catalog. */
   item: InventoryItem;
   quantity: number;
+  /** What was paid for the line (owners and admins); null when unknown. */
+  totalCost?: number | null;
 }
 
 export interface PurchaseDraft {
@@ -27,7 +29,13 @@ interface PurchaseCartActions {
    * Adds the item to the draft, or replaces its quantity when it's already
    * there. Creates the draft on its first write.
    */
-  setLine: (draftId: string, item: InventoryItem, quantity: number) => void;
+  setLine: (
+    draftId: string,
+    item: InventoryItem,
+    quantity: number,
+    /** Left out keeps the line's price. */
+    totalCost?: number | null,
+  ) => void;
   /** Removes the item; a draft left with no lines and no note is dropped. */
   removeLine: (draftId: string, itemId: string) => void;
   setNote: (draftId: string, note: string) => void;
@@ -51,12 +59,20 @@ const upsertLine = (
   lines: PurchaseCartLine[],
   item: InventoryItem,
   quantity: number,
+  totalCost?: number | null,
 ): PurchaseCartLine[] =>
   lines.some((line) => line.item.id === item.id)
     ? lines.map((line) =>
-        line.item.id === item.id ? { item, quantity } : line,
+        line.item.id === item.id
+          ? {
+              item,
+              quantity,
+              totalCost:
+                totalCost === undefined ? (line.totalCost ?? null) : totalCost,
+            }
+          : line,
       )
-    : [...lines, { item, quantity }];
+    : [...lines, { item, quantity, totalCost: totalCost ?? null }];
 
 /**
  * Draft purchases being built in the inventory module — the stock-receipt
@@ -86,10 +102,10 @@ export const usePurchaseCartStore = create<
       return {
         drafts: [],
 
-        setLine: (draftId, item, quantity) =>
+        setLine: (draftId, item, quantity, totalCost) =>
           updateDraft(draftId, (draft) => ({
             ...draft,
-            lines: upsertLine(draft.lines, item, quantity),
+            lines: upsertLine(draft.lines, item, quantity, totalCost),
           })),
 
         removeLine: (draftId, itemId) =>

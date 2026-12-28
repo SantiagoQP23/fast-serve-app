@@ -8,6 +8,7 @@ import { InventoryPurchaseService } from "../services/inventory-purchase.service
 import type { CreateInventoryPurchaseDto } from "../interfaces/dto/create-inventory-purchase.dto";
 import { inventoryItemsQueryKey } from "./useInventoryItems";
 import { getErrorMessage } from "@/core/api/get-error-message";
+import { invalidateCosts } from "./useInventoryCosts";
 import {
   requestSync,
   SELF_CHECK_DELAY_MS,
@@ -23,6 +24,8 @@ const invalidateAfterStockChange = () => {
   queryClient.invalidateQueries({ queryKey: inventoryPurchasesQueryKey });
   queryClient.invalidateQueries({ queryKey: inventoryItemsQueryKey });
   queryClient.invalidateQueries({ queryKey: ["inventory-movements"] });
+  // A priced line sets the insumo's cost
+  invalidateCosts();
   requestSync(SELF_CHECK_DELAY_MS);
 };
 
@@ -79,10 +82,10 @@ export const useInventoryPurchase = (purchaseId?: string) => {
   const updateItem = useMutation<
     InventoryPurchase,
     Error,
-    { itemId: string; quantity: number }
+    { itemId: string; quantity?: number; totalCost?: number | null }
   >({
-    mutationFn: ({ itemId, quantity }) =>
-      InventoryPurchaseService.updateItem(purchaseId!, itemId, quantity),
+    mutationFn: ({ itemId, ...changes }) =>
+      InventoryPurchaseService.updateItem(purchaseId!, itemId, changes),
     onSuccess: (purchase) => {
       toast.success(t("purchases.updateItemSuccess"));
       setPurchase(purchase);

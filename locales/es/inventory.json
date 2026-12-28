@@ -356,7 +356,9 @@
     "draftHint": "Aún no registrada",
     "discardDraft": "Descartar",
     "discardDraftTitle": "Descartar compra",
-    "discardDraftMessage": "Se quitarán los artículos agregados a esta compra. El stock no cambia."
+    "discardDraftMessage": "Se quitarán los artículos agregados a esta compra. El stock no cambia.",
+    "totalPaid": "Total pagado",
+    "totalPaidPlaceholder": "Opcional, ej. 30.00"
   },
   "shoppingList": {
     "title": "Lista de compras",
@@ -652,5 +654,40 @@
     "filter": "Ilimitados",
     "currentStock": "Cantidad actual",
     "currentStockHint": "Desde ahora se cuenta y se descuenta con cada venta."
+  },
+  "costs": {
+    "title": "Costo",
+    "perUnit": "Costo por {{unit}}",
+    "perUnitValue": "{{cost}} por {{unit}}",
+    "none": "Sin costo",
+    "add": "Agregar",
+    "change": "Cambiar",
+    "clear": "Quitar costo",
+    "invalid": "Escribe un número válido",
+    "sheetHint": "Lo que cuesta 1 {{unit}}. Se actualiza solo cuando registras una compra con el total pagado.",
+    "lastPurchase": "Última compra: {{total}} por {{quantity}} {{unit}}, {{date}}",
+    "typedByHand": "costo escrito a mano",
+    "saveError": "No se pudo guardar el costo",
+    "unitChangeClears": "Al cambiar la unidad se borra el costo ({{cost}} por {{unit}}).",
+    "dishCost": "Costo {{cost}}",
+    "dishCostA11y": "Costo del plato: {{cost}}",
+    "marginLine": "{{percent}}% del precio · Ganancia {{profit}}",
+    "high": "Costo alto",
+    "missing_one": "{{count}} insumo sin costo",
+    "missing_other": "{{count}} insumos sin costo",
+    "listTitle": "Costo de platos",
+    "listHint": "Costo según la receta y el costo de cada insumo. Ordenado por % del precio.",
+    "listEmpty": "Aún no hay productos",
+    "loadError": "No se pudieron cargar los costos",
+    "adminsOnly": "Solo el propietario o un administrador ve los costos.",
+    "rowLine": "Precio {{price}} · Costo {{cost}}",
+    "rowNoRecipe": "Precio {{price}} · Sin receta",
+    "filters": {
+      "all": "Todos",
+      "high": "Costo alto",
+      "missing": "Sin costo completo",
+      "noRecipe": "Sin receta"
+    },
+    "searchPlaceholder": "Buscar plato..."
   }
 }

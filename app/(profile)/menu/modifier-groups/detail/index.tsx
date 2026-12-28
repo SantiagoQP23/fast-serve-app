@@ -41,17 +41,42 @@ import {
 } from "@/core/menu/models/customization.model";
 import type { SaveModifierGroupInput } from "@/presentation/menu-management/services/modifier-groups.service";
 import type { Product } from "@/core/menu/models/product.model";
+import { useItemCosts } from "@/presentation/inventory/hooks/useInventoryCosts";
+import {
+  formatUnitCost,
+  roundMoney,
+} from "@/core/inventory/models/inventory-cost.model";
 
-/** Price, default, insumo and availability of an option, in one line. */
-const optionDetails = (t: (key: string) => string, option: ModifierOption) => {
+/**
+ * Price, default, insumo and availability of an option, in one line. With
+ * `costs` (owners and admins) an option that spends an insumo shows what it
+ * costs (plans/costo-platos.md decision 11).
+ */
+const optionDetails = (
+  t: (key: string, options?: Record<string, unknown>) => string,
+  option: ModifierOption,
+  costs?: Map<string, number | null>,
+) => {
   const price = Number(option.priceDelta);
   const item = option.inventoryItem;
+  const unitCost =
+    costs && option.inventoryItemId
+      ? costs.get(option.inventoryItemId)
+      : undefined;
   return [
     option.isDefault && t("modifierGroups.defaultTag"),
     price > 0 ? `+${formatCurrency(price)}` : t("modifierGroups.noExtraCost"),
     item &&
       option.inventoryQuantity !== null &&
       `${item.name} · ${Number(option.inventoryQuantity)} ${item.unit}`,
+    unitCost != null &&
+      option.inventoryQuantity !== null &&
+      t("modifierGroups.optionCost", {
+        cost: formatUnitCost(
+          roundMoney(Number(option.inventoryQuantity) * unitCost) ||
+            Number(option.inventoryQuantity) * unitCost,
+        ),
+      }),
     !option.isActive && t("modifierGroups.unavailable"),
   ]
     .filter(Boolean)
@@ -104,6 +129,8 @@ export default function ModifierGroupDetailScreen() {
   const [pendingIds, setPendingIds] = useState<string[] | null>(null);
 
   const group = groups.find((item) => item.id === groupId);
+  const { canSeeCosts, costs, ready: costsReady } = useItemCosts();
+  const optionCosts = canSeeCosts && costsReady ? costs : undefined;
 
   // Deleted here or from the form: nothing left to show. Only while on
   // screen, so a form above it leaves on its own first.
@@ -359,7 +386,7 @@ export default function ModifierGroupDetailScreen() {
                 <ThemedView
                   key={option.id}
                   accessible
-                  accessibilityLabel={`${option.name}, ${optionDetails(t, option)}`}
+                  accessibilityLabel={`${option.name}, ${optionDetails(t, option, optionCosts)}`}
                   style={tw.style(
                     "gap-0.5 py-3",
                     index < shown.length - 1 && "border-b border-divider",
@@ -377,7 +404,7 @@ export default function ModifierGroupDetailScreen() {
                     style={tw`text-gray-500`}
                     numberOfLines={2}
                   >
-                    {optionDetails(t, option)}
+                    {optionDetails(t, option, optionCosts)}
                   </ThemedText>
                 </ThemedView>
               ))}

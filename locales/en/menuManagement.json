@@ -451,7 +451,8 @@
     "fewAvailable_zero": "No option is available and the group asks for {{min}}. The waiter can't complete it until more are available.",
     "fewAvailable_one": "Only {{count}} option is available and the group asks for {{min}}. The waiter can't complete it until more are available.",
     "fewAvailable_other": "Only {{count}} options are available and the group asks for {{min}}. The waiter can't complete it until more are available.",
-    "fewAvailableTag": "Not enough available"
+    "fewAvailableTag": "Not enough available",
+    "optionCost": "cost {{cost}}"
   },
   "customization": {
     "title": "Customization",

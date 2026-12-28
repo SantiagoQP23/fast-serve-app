@@ -39,11 +39,12 @@ export class InventoryPurchaseService {
   static async updateItem(
     purchaseId: string,
     itemId: string,
-    quantity: number,
+    /** `totalCost: null` clears the price; left out keeps it. */
+    changes: { quantity?: number; totalCost?: number | null },
   ): Promise<InventoryPurchase> {
     const resp = await restaurantApi.patch<InventoryPurchase>(
       `/inventory/purchases/${purchaseId}/items/${itemId}`,
-      { quantity },
+      changes,
     );
     return resp.data;
   }

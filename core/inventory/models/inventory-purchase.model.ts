@@ -5,6 +5,8 @@ export interface InventoryPurchaseItem {
   /** Amount received, in the inventory item's own unit. */
   quantity: number;
   inventoryItem: InventoryItem;
+  /** What was paid for the line. Only sent to owners and admins. */
+  totalCost?: number | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -23,6 +25,11 @@ export interface InventoryPurchase {
   items?: InventoryPurchaseItem[];
   /** Only present on the list endpoint. */
   itemsCount?: number;
+  /**
+   * Sum of the priced lines (null when none has a price). Only sent to
+   * owners and admins.
+   */
+  totalCost?: number | null;
   /** List endpoint only: the first few lines, by item name. */
   previewItems?: InventoryPurchasePreviewItem[];
 }

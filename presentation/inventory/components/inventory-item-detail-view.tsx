@@ -19,6 +19,7 @@ import { useInventoryItems } from "@/presentation/inventory/hooks/useInventoryIt
 import { useInventoryItemDetail } from "@/presentation/inventory/hooks/useInventoryItemDetail";
 import AdjustStockModal from "@/presentation/inventory/components/adjust-stock-modal";
 import { InventoryStockCard } from "@/presentation/inventory/components/inventory-stock-card";
+import { InventoryCostCard } from "@/presentation/inventory/components/inventory-cost-card";
 import Label from "@/presentation/theme/components/label";
 import InventoryMovementHistory from "@/presentation/inventory/components/inventory-movement-history";
 import LinkedProductsList from "@/presentation/inventory/components/linked-products-list";
@@ -260,6 +261,9 @@ export default function InventoryItemDetailView({
               item={item}
               onSetMinimum={canManage ? handleEditItem : undefined}
             />
+
+            {/* Owners and admins only; nothing for other roles */}
+            <InventoryCostCard item={item} />
 
             <LinkedProductsList
               lines={item.productOptions ?? []}
