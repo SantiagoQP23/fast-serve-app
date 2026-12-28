@@ -9,6 +9,7 @@
     "unpaid": "Sin Pagar",
     "noPendingProducts": "Todos los productos entregados",
     "moreItems": "+{{count}} más",
+    "readyOfTotal": "{{ready}}/{{total}} listos",
     "noPendingProductsDescription": "¡Buen trabajo! No hay productos pendientes por entregar.",
     "closedOrders": "Pedidos Cerrados",
     "noClosedOrders": "No se encontraron pedidos cerrados",

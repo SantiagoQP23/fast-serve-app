@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { OrderType } from "@/core/orders/enums/order-type.enum";
 import { Order } from "@/core/orders/models/order.model";
 import { useTranslation } from "@/core/i18n/hooks/useTranslation";
-import OrderCompactCard from "@/presentation/home/components/order-compact-card";
+import TakeAwayOrderCard from "@/presentation/home/components/take-away-order-card";
 import { useOrdersStore } from "@/presentation/orders/store/useOrdersStore";
 import { ThemedText } from "@/presentation/theme/components/themed-text";
 import { ThemedView } from "@/presentation/theme/components/themed-view";
@@ -12,8 +12,9 @@ import tw from "@/presentation/theme/lib/tailwind";
 const GRID_COLUMNS = 2;
 
 /**
- * Take-away orders as compact cards, two per row, under the tables on Home.
- * Like the tables, it ignores the my/all orders scope. Hidden when empty.
+ * Take-away orders as cards, two per row, under the tables on Home, soonest
+ * pickup first. Like the tables, it ignores the my/all orders scope. Hidden
+ * when empty.
  */
 export default function TakeAwayOrdersSection() {
   const { t } = useTranslation(["orders"]);
@@ -48,7 +49,7 @@ export default function TakeAwayOrdersSection() {
           <ThemedView key={row[0].id} style={tw`flex-row gap-3`}>
             {row.map((order) => (
               <ThemedView key={order.id} style={tw`flex-1`}>
-                <OrderCompactCard order={order} />
+                <TakeAwayOrderCard order={order} />
               </ThemedView>
             ))}
             {row.length < GRID_COLUMNS && <ThemedView style={tw`flex-1`} />}

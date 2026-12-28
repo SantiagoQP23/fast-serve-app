@@ -9,6 +9,7 @@
     "unpaid": "Unpaid",
     "noPendingProducts": "All products delivered",
     "moreItems": "+{{count}} more",
+    "readyOfTotal": "{{ready}}/{{total}} ready",
     "noPendingProductsDescription": "Great job! There are no pending products to deliver.",
     "closedOrders": "Closed Orders",
     "noClosedOrders": "No closed orders found",
