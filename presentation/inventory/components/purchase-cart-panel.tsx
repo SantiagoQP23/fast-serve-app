@@ -23,6 +23,10 @@ import {
   usePurchaseDraft,
 } from "@/presentation/inventory/store/purchaseCartStore";
 import type { InventoryItem } from "@/core/inventory/models/inventory-item.model";
+import { roundMoney } from "@/core/inventory/models/inventory-cost.model";
+import { formatCurrency } from "@/core/i18n/utils";
+import { typography } from "@/constants/theme";
+import { useCanSeeCosts } from "@/presentation/inventory/hooks/useInventoryCosts";
 
 interface PurchaseCartPanelProps {
   /** Draft purchase shown and edited by the panel. */
@@ -48,6 +52,13 @@ export default function PurchaseCartPanel({
   const createPurchase = useCreateInventoryPurchase();
   const { items: catalogItems } = useInventoryItems();
   const [target, setTarget] = useState<PurchaseQuantityTarget | null>(null);
+  const canSeeCosts = useCanSeeCosts();
+  // Sum of the lines with a price; null while none has one
+  const priced = lines.filter((line) => line.totalCost != null);
+  const pricedTotal =
+    canSeeCosts && priced.length
+      ? roundMoney(priced.reduce((sum, line) => sum + line.totalCost!, 0))
+      : null;
 
   // The cart keeps a snapshot of each item; prefer the catalog's current
   // stock so the before → after preview reflects sales made meanwhile.
@@ -58,8 +69,11 @@ export default function PurchaseCartPanel({
   const currentItem = (item: InventoryItem) =>
     currentItems.get(item.id) ?? item;
 
-  const handleConfirmQuantity = (quantity: number) => {
-    if (target) setLine(draftId, target.item, quantity);
+  const handleConfirmQuantity = (
+    quantity: number,
+    totalCost?: number | null,
+  ) => {
+    if (target) setLine(draftId, target.item, quantity, totalCost);
     setTarget(null);
   };
 
@@ -79,6 +93,9 @@ export default function PurchaseCartPanel({
         items: lines.map((line) => ({
           inventoryItemId: line.item.id,
           quantity: line.quantity,
+          // Prices only go out from owners and admins
+          ...(canSeeCosts &&
+            line.totalCost != null && { totalCost: line.totalCost }),
         })),
         note: note.trim() || undefined,
         idempotencyKey: draft.idempotencyKey,
@@ -129,6 +146,7 @@ export default function PurchaseCartPanel({
             <PurchaseLineCard
               item={item}
               quantity={line.quantity}
+              totalCost={canSeeCosts ? line.totalCost : undefined}
               stockPreview={{
                 before: item.quantity,
                 after: item.quantity + line.quantity,
@@ -138,6 +156,7 @@ export default function PurchaseCartPanel({
                   item,
                   quantity: line.quantity,
                   baseStock: item.quantity,
+                  totalCost: line.totalCost,
                 })
               }
               onRemove={() => removeLine(draftId, line.item.id)}
@@ -173,7 +192,20 @@ export default function PurchaseCartPanel({
         }
       />
 
-      <ThemedView style={tw`pb-2 bg-transparent`}>
+      <ThemedView style={tw`pb-2 gap-3 bg-transparent`}>
+        {pricedTotal !== null && (
+          <ThemedView style={tw`flex-row justify-between bg-transparent`}>
+            <ThemedText type="body1" style={tw`text-gray-500`}>
+              {t("purchases.totalPaid")}
+            </ThemedText>
+            <ThemedText
+              type="body1"
+              style={{ fontFamily: typography.semibold }}
+            >
+              {formatCurrency(pricedTotal)}
+            </ThemedText>
+          </ThemedView>
+        )}
         <Button
           leftIcon="check"
           label={t("purchases.confirm")}

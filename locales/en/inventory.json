@@ -356,7 +356,9 @@
     "draftHint": "Not registered yet",
     "discardDraft": "Discard",
     "discardDraftTitle": "Discard purchase",
-    "discardDraftMessage": "The items added to this purchase will be removed. Stock is not affected."
+    "discardDraftMessage": "The items added to this purchase will be removed. Stock is not affected.",
+    "totalPaid": "Total paid",
+    "totalPaidPlaceholder": "Optional, e.g. 30.00"
   },
   "shoppingList": {
     "title": "Shopping list",
@@ -652,5 +654,40 @@
     "filter": "Unlimited",
     "currentStock": "Current stock",
     "currentStockHint": "From now on it's counted and deducted with every sale."
+  },
+  "costs": {
+    "title": "Cost",
+    "perUnit": "Cost per {{unit}}",
+    "perUnitValue": "{{cost}} per {{unit}}",
+    "none": "No cost",
+    "add": "Add",
+    "change": "Change",
+    "clear": "Remove cost",
+    "invalid": "Enter a valid number",
+    "sheetHint": "What 1 {{unit}} costs. It updates on its own when you register a purchase with the total paid.",
+    "lastPurchase": "Last purchase: {{total}} for {{quantity}} {{unit}}, {{date}}",
+    "typedByHand": "cost typed by hand",
+    "saveError": "Couldn't save the cost",
+    "unitChangeClears": "Changing the unit clears the cost ({{cost}} per {{unit}}).",
+    "dishCost": "Cost {{cost}}",
+    "dishCostA11y": "Dish cost: {{cost}}",
+    "marginLine": "{{percent}}% of the price · Profit {{profit}}",
+    "high": "High cost",
+    "missing_one": "{{count}} supply without cost",
+    "missing_other": "{{count}} supplies without cost",
+    "listTitle": "Dish costs",
+    "listHint": "Cost from the recipe and each supply's cost. Sorted by % of the price.",
+    "listEmpty": "No products yet",
+    "loadError": "Couldn't load the costs",
+    "adminsOnly": "Only the owner or an admin can see costs.",
+    "rowLine": "Price {{price}} · Cost {{cost}}",
+    "rowNoRecipe": "Price {{price}} · No recipe",
+    "filters": {
+      "all": "All",
+      "high": "High cost",
+      "missing": "Missing costs",
+      "noRecipe": "No recipe"
+    },
+    "searchPlaceholder": "Search dish..."
   }
 }

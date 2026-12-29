@@ -105,9 +105,27 @@ export default function ManageScreen() {
     },
   ];
 
+  /** Money: what each dish costs to make (owners and admins). */
+  const businessOptions: ManageOption[] = isAdmin
+    ? [
+        {
+          key: "productCosts",
+          icon: "calculator",
+          label: t("inventory:costs.listTitle"),
+          description: t("manage.descriptions.productCosts"),
+          onPress: () => router.push("/(profile)/menu/costs"),
+        },
+      ]
+    : [];
+
   const groups = [
     { key: "team", title: t("manage.team"), options: teamOptions },
     { key: "place", title: t("manage.place"), options: placeOptions },
+    {
+      key: "business",
+      title: t("manage.business"),
+      options: businessOptions,
+    },
   ].filter((group) => group.options.length);
 
   const renderManageOption = (option: ManageOption) => (

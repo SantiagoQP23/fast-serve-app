@@ -34,6 +34,7 @@ import {
 } from "@/presentation/inventory/store/recipeDraftStore";
 import { parseAmount } from "@/presentation/menu-management/components/modifier-option-sheet";
 import { useMenuStore } from "@/presentation/restaurant-menu/store/useMenuStore";
+import { useItemCosts } from "@/presentation/inventory/hooks/useInventoryCosts";
 
 /**
  * Edits a product's recipe, every variant on one screen
@@ -52,6 +53,8 @@ export default function EditProductRecipeScreen() {
   const productId = params.productId;
   const { user } = useAuthStore();
   const canSetRemovals = isAdminLevelRole(user?.role?.name);
+  // Owners and admins see what each ingredient and variant costs
+  const { canSeeCosts, costs, ready: costsReady } = useItemCosts();
   const product = useMenuStore((state) =>
     state.products.find((item) => item.id === productId),
   );
@@ -322,6 +325,7 @@ export default function EditProductRecipeScreen() {
             recipe={recipe}
             lines={draft}
             options={product?.options}
+            costs={canSeeCosts && costsReady ? costs : undefined}
             onPressLine={(line) => sheetRef.current?.present([line])}
             onChangeAmount={handleChangeAmount}
           />

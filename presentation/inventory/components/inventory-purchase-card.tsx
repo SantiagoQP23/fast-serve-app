@@ -3,7 +3,7 @@ import { ThemedText } from "@/presentation/theme/components/themed-text";
 import { ThemedView } from "@/presentation/theme/components/themed-view";
 import tw from "@/presentation/theme/lib/tailwind";
 import { useTranslation } from "@/core/i18n/hooks/useTranslation";
-import { formatTime } from "@/core/i18n/utils";
+import { formatCurrency, formatTime } from "@/core/i18n/utils";
 import Card from "@/presentation/theme/components/card";
 import InventoryCardLines from "./inventory-card-lines";
 import {
@@ -67,6 +67,10 @@ export default function InventoryPurchaseCard({
           {formatTime(purchase.createdAt)}
         </ThemedText>
         {` · ${t("purchases.productsCount", { count: purchase.itemsCount ?? 0 })}`}
+        {/* Owners and admins only */}
+        {purchase.totalCost != null
+          ? ` · ${formatCurrency(purchase.totalCost)}`
+          : ""}
         {creator ? ` · ${creator}` : ""}
       </ThemedText>
     </Card>

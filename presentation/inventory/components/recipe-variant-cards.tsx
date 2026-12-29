@@ -17,6 +17,13 @@ import {
   type ProductOption,
 } from "@/core/menu/models/product-optionl.model";
 import { getInventoryStockStatus } from "@/core/inventory/models/inventory-item.model";
+import {
+  costPercent,
+  formatUnitCost,
+  isHighCost,
+  recipeCost,
+  roundMoney,
+} from "@/core/inventory/models/inventory-cost.model";
 
 /**
  * The variants that get a card: inactive ones keep their recipe but only
@@ -38,6 +45,7 @@ function IngredientRow({
   variantId,
   amounts,
   isLast,
+  cost,
   onPress,
   onChangeAmount,
 }: {
@@ -50,12 +58,23 @@ function IngredientRow({
    */
   amounts: string | null;
   isLast: boolean;
+  /**
+   * What this line costs in one serving (owners and admins): a number,
+   * null when the insumo has no cost yet, undefined to show nothing.
+   */
+  cost?: number | null;
   onPress?: () => void;
   /** Turns the amount into an input. */
   onChangeAmount?: (raw: string) => void;
 }) {
   const { t } = useTranslation("inventory");
   const discount = parseAmount(line.discount);
+  const costText =
+    cost === undefined
+      ? null
+      : cost === null
+        ? t("costs.none")
+        : formatUnitCost(roundMoney(cost) || cost);
   const status = getInventoryStockStatus(line.inventoryItem);
   const raw = line.quantities[variantId] ?? "";
 
@@ -98,6 +117,12 @@ function IngredientRow({
             {t("productRecipe.missingAmount")}
           </ThemedText>
         )}
+        {/* While editing, the amount input takes the right side */}
+        {onChangeAmount && costText && (
+          <ThemedText type="small" style={tw`text-gray-500`}>
+            {costText}
+          </ThemedText>
+        )}
         {(line.removable ||
           line.inventoryItem.isUnlimited ||
           status === "critical" ||
@@ -130,6 +155,14 @@ function IngredientRow({
           </ThemedView>
         )}
       </ThemedView>
+      {!onChangeAmount && costText ? (
+        <ThemedText
+          type="small"
+          style={[tw`text-gray-500`, { fontVariant: ["tabular-nums"] }]}
+        >
+          {costText}
+        </ThemedText>
+      ) : null}
       {onChangeAmount ? (
         <TextInput
           value={raw}
@@ -165,6 +198,7 @@ export default function RecipeVariantCards({
   recipe,
   lines,
   options,
+  costs,
   onPressLine,
   onChangeAmount,
 }: {
@@ -172,6 +206,11 @@ export default function RecipeVariantCards({
   lines: RecipeIngredientDraft[];
   /** The product's variants, for how many servings the stock covers. */
   options?: ProductOption[];
+  /**
+   * Insumo costs by id (owners and admins): each row shows its cost and
+   * each variant its total against the price (plans/costo-platos.md).
+   */
+  costs?: Map<string, number | null>;
   onPressLine?: (line: RecipeIngredientDraft) => void;
   /** Edits the line's amount for one variant inline. */
   onChangeAmount?: (
@@ -200,6 +239,30 @@ export default function RecipeVariantCards({
     const option = options?.find((item) => item.id === variantId);
     return option ? getProductOptionAvailableQuantity(option) : null;
   };
+
+  /** One serving of the line on a variant; see IngredientRow's `cost`. */
+  const lineCost = (line: RecipeIngredientDraft, variantId: number) => {
+    if (!costs) return undefined;
+    const raw = line.quantities[variantId]?.trim() ?? "";
+    const unitCost = costs.get(line.inventoryItemId);
+    if (raw === "") return undefined;
+    if (unitCost === null || unitCost === undefined)
+      return line.inventoryItem.isUnlimited ? undefined : null;
+    return parseAmount(raw) * unitCost;
+  };
+
+  const variantCost = (variantId: number, variantLines: typeof lines) =>
+    recipeCost(
+      variantLines.map((line) => {
+        const raw = line.quantities[variantId]?.trim() ?? "";
+        return {
+          inventoryItemId: line.inventoryItemId,
+          isUnlimited: line.inventoryItem.isUnlimited,
+          quantity: raw === "" ? null : parseAmount(raw),
+        };
+      }),
+      costs!,
+    );
 
   const singleCount =
     !multiVariant && variants[0] ? availableFor(variants[0].id) : null;
@@ -257,6 +320,7 @@ export default function RecipeVariantCards({
                     variantId={variant.id}
                     amounts={amountFor(line, variant.id)}
                     isLast={index === variantLines.length - 1}
+                    cost={lineCost(line, variant.id)}
                     onPress={onPressLine ? () => onPressLine(line) : undefined}
                     onChangeAmount={
                       onChangeAmount
@@ -267,9 +331,69 @@ export default function RecipeVariantCards({
                 ))
               )}
             </Card>
+            {costs && variantLines.length > 0 && (
+              <VariantCostSummary
+                {...variantCost(variant.id, variantLines)}
+                price={options?.find((item) => item.id === variant.id)?.price}
+              />
+            )}
           </ThemedView>
         );
       })}
     </>
+  );
+}
+
+/**
+ * "Costo $2.40 · 30% del precio · Ganancia $5.60" under a variant's
+ * ingredients (plans/costo-platos.md decision 19).
+ */
+function VariantCostSummary({
+  cost,
+  missingCostCount,
+  price,
+}: {
+  cost: number;
+  missingCostCount: number;
+  price?: number;
+}) {
+  const { t } = useTranslation("inventory");
+  const partial = missingCostCount > 0;
+  const percent = price !== undefined ? costPercent(cost, price) : null;
+  // Until every insumo has a cost the figures are a floor: "≈"
+  const approx = partial ? "≈ " : "";
+  const high = price !== undefined && !partial && isHighCost(cost, price);
+
+  return (
+    <Card variant="outline" style={tw`px-5 py-3 gap-2`}>
+      <ThemedView style={tw`flex-row items-center gap-3 bg-transparent`}>
+        <ThemedText
+          style={[tw`flex-1`, { fontFamily: typography.semibold }]}
+          accessibilityLabel={t("costs.dishCostA11y", {
+            cost: formatCurrency(cost),
+          })}
+        >
+          {t("costs.dishCost", { cost: `${approx}${formatCurrency(cost)}` })}
+        </ThemedText>
+        {high && <Label size="small" color="error" text={t("costs.high")} />}
+      </ThemedView>
+      {price !== undefined && percent !== null && (
+        <ThemedText type="small" style={tw`text-gray-500`}>
+          {t("costs.marginLine", {
+            percent: `${approx}${percent}`,
+            profit: `${approx}${formatCurrency(roundMoney(price - cost))}`,
+          })}
+        </ThemedText>
+      )}
+      {partial && (
+        <ThemedView style={tw`flex-row bg-transparent`}>
+          <Label
+            size="small"
+            color="warning"
+            text={t("costs.missing", { count: missingCostCount })}
+          />
+        </ThemedView>
+      )}
+    </Card>
   );
 }

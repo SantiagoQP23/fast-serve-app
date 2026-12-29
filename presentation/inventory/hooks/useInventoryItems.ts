@@ -14,6 +14,7 @@ import {
   requestSync,
   SELF_CHECK_DELAY_MS,
 } from "@/presentation/sync/request-sync";
+import { invalidateCosts } from "./useInventoryCosts";
 
 export const inventoryItemsQueryKey = ["inventory-items"];
 
@@ -55,6 +56,8 @@ export const useInventoryItems = () => {
     mutationFn: (data) => InventoryService.update(data),
     onSuccess: () => {
       invalidate();
+      // A new unit clears the insumo's cost on the server
+      invalidateCosts();
     },
     onError: (error) => {
       toast.error(getErrorMessage(error, { fallback: t("updateError") }));

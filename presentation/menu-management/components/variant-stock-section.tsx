@@ -28,6 +28,7 @@ import { useVariantStock } from "@/presentation/inventory/hooks/useVariantStock"
 import AdjustStockModal from "@/presentation/inventory/components/adjust-stock-modal";
 import InventoryMovementHistory from "@/presentation/inventory/components/inventory-movement-history";
 import { InventoryStockCard } from "@/presentation/inventory/components/inventory-stock-card";
+import { InventoryCostCard } from "@/presentation/inventory/components/inventory-cost-card";
 import {
   DetailCard,
   DetailSectionTitle,
@@ -492,6 +493,8 @@ export function VariantStockCards({
         }
       />
       {actionGrid}
+      {/* What one unit costs, for its margin (owners and admins only) */}
+      <InventoryCostCard item={ownItem} />
 
       {usedIn.length > 0 && (
         <ThemedView style={tw`gap-3 mt-4`}>

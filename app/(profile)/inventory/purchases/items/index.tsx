@@ -108,10 +108,11 @@ export default function MenuInventoryPurchaseItemsScreen() {
       item,
       quantity: quantities.get(item.id) ?? 0,
       baseStock: item.quantity,
+      totalCost: lines.find((line) => line.item.id === item.id)?.totalCost,
     });
 
-  const handleConfirm = (quantity: number) => {
-    if (target) setLine(draftId, target.item, quantity);
+  const handleConfirm = (quantity: number, totalCost?: number | null) => {
+    if (target) setLine(draftId, target.item, quantity, totalCost);
     setTarget(null);
   };
 

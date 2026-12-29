@@ -31,6 +31,8 @@ import {
   getPurchaseCreatorName,
   type InventoryPurchaseItem,
 } from "@/core/inventory/models/inventory-purchase.model";
+import { formatCurrency } from "@/core/i18n/utils";
+import { typography } from "@/constants/theme";
 
 interface InventoryPurchaseDetailViewProps {
   purchaseId: string;
@@ -91,14 +93,26 @@ export default function InventoryPurchaseDetailView({
         item: lineToEdit.inventoryItem,
         quantity: lineToEdit.quantity,
         baseStock: lineToEdit.inventoryItem.quantity - lineToEdit.quantity,
+        totalCost: lineToEdit.totalCost,
       }
     : null;
 
-  const handleConfirmEdit = async (quantity: number) => {
+  const handleConfirmEdit = async (
+    quantity: number,
+    totalCost?: number | null,
+  ) => {
     if (!lineToEdit) return;
-    if (quantity !== lineToEdit.quantity) {
+    const quantityChanged = quantity !== lineToEdit.quantity;
+    // undefined: this role doesn't see prices, so it never sends one
+    const priceChanged =
+      totalCost !== undefined && totalCost !== (lineToEdit.totalCost ?? null);
+    if (quantityChanged || priceChanged) {
       try {
-        await updateItem.mutateAsync({ itemId: lineToEdit.id, quantity });
+        await updateItem.mutateAsync({
+          itemId: lineToEdit.id,
+          ...(quantityChanged && { quantity }),
+          ...(priceChanged && { totalCost }),
+        });
       } catch {
         return; // useInventoryPurchase already shows the error toast
       }
@@ -213,11 +227,28 @@ export default function InventoryPurchaseDetailView({
                     key={line.id}
                     item={line.inventoryItem}
                     quantity={line.quantity}
+                    totalCost={line.totalCost}
                     onPress={() => setLineToEdit(line)}
                     onRemove={() => handleRequestRemove(line)}
                   />
                 ))}
               </ThemedView>
+              {/* Owners and admins only: other roles get no prices */}
+              {purchase.totalCost != null && (
+                <ThemedView
+                  style={tw`flex-row justify-between pt-2 border-t border-divider bg-transparent`}
+                >
+                  <ThemedText type="body1" style={tw`text-gray-500`}>
+                    {t("purchases.totalPaid")}
+                  </ThemedText>
+                  <ThemedText
+                    type="body1"
+                    style={{ fontFamily: typography.semibold }}
+                  >
+                    {formatCurrency(purchase.totalCost)}
+                  </ThemedText>
+                </ThemedView>
+              )}
             </ThemedView>
 
             <InventoryActivity entries={activity} />

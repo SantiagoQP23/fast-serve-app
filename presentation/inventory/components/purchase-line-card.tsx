@@ -6,10 +6,17 @@ import { useTranslation } from "@/core/i18n/hooks/useTranslation";
 import Swipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import IconButton from "@/presentation/theme/components/icon-button";
 import type { InventoryItem } from "@/core/inventory/models/inventory-item.model";
+import { formatCurrency } from "@/core/i18n/utils";
+import {
+  formatUnitCost,
+  unitCostOf,
+} from "@/core/inventory/models/inventory-cost.model";
 
 interface PurchaseLineCardProps {
   item: InventoryItem;
   quantity: number;
+  /** What was paid for the line; shown with its cost per unit. */
+  totalCost?: number | null;
   /** When set, shows "stock before → after" for the item. */
   stockPreview?: { before: number; after: number };
   onPress: () => void;
@@ -23,12 +30,14 @@ interface PurchaseLineCardProps {
 export default function PurchaseLineCard({
   item,
   quantity,
+  totalCost,
   stockPreview,
   onPress,
   onRemove,
 }: PurchaseLineCardProps) {
   const { t } = useTranslation("inventory");
   const unitFor = (count: number) => t(`units.${item.unit}`, { count });
+  const perUnit = totalCost != null ? unitCostOf(totalCost, quantity) : null;
 
   return (
     <Swipeable
@@ -62,6 +71,16 @@ export default function PurchaseLineCard({
                 after: Number(stockPreview.after.toFixed(3)),
                 unit: unitFor(stockPreview.after),
               })}
+            </ThemedText>
+          )}
+          {totalCost != null && (
+            <ThemedText type="body2" style={tw`text-gray-500`}>
+              {perUnit !== null
+                ? `${formatCurrency(totalCost)} · ${t("costs.perUnitValue", {
+                    cost: formatUnitCost(perUnit),
+                    unit: unitFor(1),
+                  })}`
+                : formatCurrency(totalCost)}
             </ThemedText>
           )}
         </ThemedView>

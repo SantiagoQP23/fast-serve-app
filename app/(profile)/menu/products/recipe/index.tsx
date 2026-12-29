@@ -21,6 +21,7 @@ import { useProductRecipe } from "@/presentation/inventory/hooks/useProductRecip
 import RecipeVariantCards from "@/presentation/inventory/components/recipe-variant-cards";
 import { fromRecipe } from "@/presentation/inventory/store/recipeDraftStore";
 import { useMenuStore } from "@/presentation/restaurant-menu/store/useMenuStore";
+import { useItemCosts } from "@/presentation/inventory/hooks/useInventoryCosts";
 
 /**
  * A product's recipe, read-only: what each variant uses. Changes happen on
@@ -31,6 +32,8 @@ export default function ProductRecipeScreen() {
   const { productId } = useLocalSearchParams<{ productId: string }>();
   const { user } = useAuthStore();
   const canEdit = canManageInventory(user?.role?.name);
+  // Owners and admins see what each ingredient and variant costs
+  const { canSeeCosts, costs, ready: costsReady } = useItemCosts();
   const product = useMenuStore((state) =>
     state.products.find((item) => item.id === productId),
   );
@@ -56,7 +59,9 @@ export default function ProductRecipeScreen() {
         <InventoryScreenHeader
           right={
             canEdit && lines.length > 0 ? (
-              <ThemedView style={tw`flex-row items-center gap-1 bg-transparent`}>
+              <ThemedView
+                style={tw`flex-row items-center gap-1 bg-transparent`}
+              >
                 <IconButton
                   icon="square-pen"
                   variant="text"
@@ -137,6 +142,7 @@ export default function ProductRecipeScreen() {
           recipe={recipe}
           lines={lines}
           options={product?.options}
+          costs={canSeeCosts && costsReady ? costs : undefined}
         />
       </ScrollView>
 

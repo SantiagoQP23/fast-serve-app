@@ -27,6 +27,8 @@ import { typography } from "@/constants/theme";
 import { useInventoryItems } from "@/presentation/inventory/hooks/useInventoryItems";
 import { useInventoryItemCategories } from "@/presentation/inventory/hooks/useInventoryItemCategories";
 import { InventoryUnit } from "@/core/inventory/models/inventory-item.model";
+import { useItemCosts } from "@/presentation/inventory/hooks/useInventoryCosts";
+import { formatUnitCost } from "@/core/inventory/models/inventory-cost.model";
 
 const buildItemSchema = (t: (key: string) => string) =>
   z.object({
@@ -89,6 +91,14 @@ export default function MenuInventoryItemFormScreen() {
   const wasUnlimited = isEditing && params.isUnlimited === "true";
   const startsCounting = wasUnlimited && !isUnlimited;
   const asksForStock = !isUnlimited && (!isEditing || startsCounting);
+
+  // "$1.20 por kg" is wrong once it means grams: the server clears the cost
+  // when the unit changes (plans/costo-platos.md decision 5).
+  const { costs } = useItemCosts();
+  const unit = useWatch({ control, name: "unit" });
+  const savedCost = isEditing ? costs.get(params.itemId!) : undefined;
+  const clearsCost =
+    isEditing && savedCost != null && !!params.unit && unit !== params.unit;
 
   const unitOptions = Object.values(InventoryUnit).map((unit) => ({
     label: t(`units.${unit}`),
@@ -250,6 +260,14 @@ export default function MenuInventoryItemFormScreen() {
                 />
               </ThemedView>
             </ThemedView>
+            {clearsCost && (
+              <ThemedText type="small" style={tw`text-gray-500 -mt-2 ml-2`}>
+                {t("costs.unitChangeClears", {
+                  cost: formatUnitCost(savedCost!),
+                  unit: t(`units.${params.unit}`, { count: 1 }),
+                })}
+              </ThemedText>
+            )}
 
             <ThemedView style={tw`gap-2`}>
               <Controller
